@@ -1,0 +1,28 @@
+# Space Fighter
+
+Defender-style action game: web (React), tablets, and phones (React Native), with shared game logic in TypeScript (`@space-fighter/core`).
+
+- **Specification:** [docs/spec.md](docs/spec.md)
+- **Task list:** [docs/todo.md](docs/todo.md)
+- **Data folder:** [docs/data.md](docs/data.md)
+- **Repository layout:** [AGENTS.md](AGENTS.md)
+
+## Development
+
+All application code, Node dependencies (`node_modules`), and tooling (`package.json`, TypeScript, ESLint, Vitest, Prettier) live under **`src/`**. From the repository root:
+
+```bash
+cd src
+npm install
+npm run build:core
+npm run test
+```
+
+See [src/README.md](src/README.md) for scripts and structure.
+
+## Implemented (high level)
+
+- **Phase 1:** Tooling and `@space-fighter/core` workspace under `src/`.
+- **Phase 2:** Deterministic fixed-timestep simulation—world bounds, viewport in world space, entities, collision layers and overlap hooks (`Simulation`, `SimulationWorld`). Details are in [docs/spec.md](docs/spec.md) under **Shared simulation**.
+- **Phases 3–5:** `SpaceFighterGame` — input intents, player thrust/drift/rotation, bullets, camera follow, Earth + atmosphere drag, transports/fighters/bombers, missiles/bombs, waves, Earth HP from bombs, combat resolution.
+- **Phase 6:** `SpaceFighterSession` — menu / playing / paused / game over; win (all `session.wavesToWin` waves spawned and no alien ships left) or lose (player or Earth destroyed); scoring (`pointsPerKill`, `waveBonusPerWave`); pluggable high-score persistence (`createMemoryScorePersistence`, `createWebLocalStorageScorePersistence`). Tunables in [data/game-defaults.json](data/game-defaults.json) (`schemaVersion` 3).

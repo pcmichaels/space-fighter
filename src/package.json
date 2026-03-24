@@ -1,0 +1,36 @@
+{
+  "name": "space-fighter",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Space Fighter monorepo: shared game core and platform shells",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "build:core": "npm run build -w @space-fighter/core",
+    "clean": "npm run clean --workspaces --if-present",
+    "lint": "eslint --config eslint.config.js .",
+    "format": "prettier --write . \"../README.md\" \"../AGENTS.md\" \"../docs\" \"../data\"",
+    "format:check": "prettier --check . \"../README.md\" \"../AGENTS.md\" \"../docs\" \"../data\"",
+    "pretest": "npm run build:core",
+    "test": "vitest run --config vitest.config.ts",
+    "test:watch": "vitest --config vitest.config.ts"
+  },
+  "devDependencies": {
+    "@space-fighter/core": "*",
+    "@eslint/js": "^9.18.0",
+    "@types/node": "^22.10.7",
+    "eslint": "^9.18.0",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.21.0",
+    "vitest": "^3.0.5"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

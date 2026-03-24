@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 3,
+  "simulation": {
+    "fixedTimestepSeconds": 0.016666666666666666,
+    "maxSubstepsPerFrame": 8
+  },
+  "world": {
+    "width": 8192,
+    "height": 8192
+  },
+  "viewport": {
+    "widthWorldUnits": 1280,
+    "heightWorldUnits": 720
+  },
+  "player": {
+    "thrustAcceleration": 420,
+    "rotationSpeedRadians": 3.1,
+    "maxSpeed": 520,
+    "radius": 14,
+    "hitPoints": 3,
+    "fireCooldownSeconds": 0.16
+  },
+  "bullet": {
+    "speed": 920,
+    "lifetimeSeconds": 1.5,
+    "radius": 5,
+    "damage": 1
+  },
+  "earth": {
+    "centerXFraction": 0.5,
+    "centerYOffsetFromBottom": 200,
+    "earthRadius": 260,
+    "atmosphereRadius": 480,
+    "atmosphereDragPerSecond": 0.42,
+    "atmosphereSinkAcceleration": 220,
+    "maxHitPoints": 100
+  },
+  "aliens": {
+    "transport": {
+      "halfWidth": 48,
+      "halfHeight": 32,
+      "hitPoints": 18,
+      "speed": 55
+    },
+    "fighter": {
+      "radius": 16,
+      "hitPoints": 5,
+      "speed": 140,
+      "orbitRadius": 120,
+      "missileSpeed": 320,
+      "missileDamage": 1,
+      "missileLifetimeSeconds": 3.5,
+      "missileRadius": 6,
+      "missileCooldownSeconds": 0.55,
+      "maxSimultaneousMissiles": 3
+    },
+    "bomber": {
+      "radius": 20,
+      "hitPoints": 8,
+      "speed": 75,
+      "bombSpeed": 160,
+      "bombDamageToEarth": 7,
+      "bombRadius": 10,
+      "bombLifetimeSeconds": 8,
+      "bombCooldownSeconds": 1.6,
+      "missileSpeed": 300,
+      "missileDamage": 1,
+      "missileLifetimeSeconds": 3,
+      "missileRadius": 6,
+      "missileCooldownSeconds": 1.5,
+      "maxSimultaneousMissiles": 1
+    }
+  },
+  "waves": {
+    "spawnIntervalSeconds": 4,
+    "transportsPerWave": 2,
+    "fightersPerTransport": 2,
+    "bombersPerWave": 1,
+    "spawnYFraction": 0.08
+  },
+  "session": {
+    "wavesToWin": 5,
+    "pointsPerKill": 10,
+    "waveBonusPerWave": 50
+  },
+  "persistence": {
+    "highScoreStorageKey": "space-fighter-high-score-v1"
+  }
+}
