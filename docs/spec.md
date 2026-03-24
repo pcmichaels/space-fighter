@@ -57,9 +57,16 @@ Aliens attack Earth; the player destroys or repels them while managing movement,
 - **`SpaceFighterGame`**: high-level loop for Phases 3–6—`InputIntent` (no DOM), player thrust/rotation/drift, bullets with cooldown, camera following the player, Earth disk + atmosphere band, transports/fighters/bombers, waves (capped by `session.wavesToWin`), missile caps, bomb damage to Earth HP, projectile hit resolution, scoring from session tunables. Tunables live in `game-defaults.json` (`schemaVersion` 3).
 - **`SpaceFighterSession`**: menu / playing / paused / game over; wraps `SpaceFighterGame` and evaluates win/lose after each step; updates best score via `ScorePersistence` (memory or `localStorage` adapter).
 
+### Web client (implemented in `@space-fighter/web`, Phase 7)
+
+- **React + Vite** shell; **Canvas 2D** draws the world from `session.game.world` entities plus `SpaceFighterSnapshot` (camera, Earth HP, etc.).
+- **Loop**: `requestAnimationFrame` passes wall-clock frame delta to `SpaceFighterSession.step` (the core `Simulation` still applies its semi-fixed substeps internally).
+- **Input**: keyboard → `InputIntent` (WASD / arrows for thrust and rotation, Space / F to fire, Escape to pause or resume when paused).
+- **UI**: HUD (score, player HP, wave index, Earth HP); overlays for menu (best score), pause, and game over (outcome + play again / menu); optional **fullscreen**; canvas size tracks its container via **ResizeObserver** (and device pixel ratio for sharp drawing).
+
 ### Atmosphere boundary — visual feedback (Phase 4.1.4)
 
-- **Shared core** exposes geometry via `earthCenterWorld`, `isInAtmosphere`, and `getSnapshot()` (player position, etc.). **Rendering (Phase 10):** draw Earth as a filled circle at `earthCenterWorld` with radius `earthRadius`; draw the atmosphere as a semi-transparent annulus or gradient between `earthRadius` and `atmosphereRadius`; optional HUD warning when `isInAtmosphere` is true; optional screen-edge tint when the player is deep in the band.
+- **Shared core** exposes geometry via `earthCenterWorld`, `isInAtmosphere`, and `getSnapshot()` (player position, etc.). **Web (Phase 7):** Canvas draws Earth as a filled circle and a translucent outer band for the atmosphere ring. **Further polish (Phase 10):** optional HUD warning when `isInAtmosphere` is true; optional screen-edge tint when the player is deep in the band.
 
 ### Camera (Phase 4)
 
@@ -79,10 +86,9 @@ Aliens attack Earth; the player destroys or repels them while managing movement,
 
 The following are **planned or undecided**; they are not part of the current codebase until explicitly built.
 
-1. **Client UI for gameplay loop**: start screen, HUD, pause overlay, game over / restart wired to `SpaceFighterSession` (Phase 7).
-2. **Cloud persistence**: online leaderboards or accounts (out of scope unless explicitly added).
-3. **Advanced alien choreography**: richer formations, scripted waves, and balance beyond the current simple spawner.
-4. **Audio**: music and sound effects.
-5. **Visual polish**: sprites or procedural art, particles, screen shake, responsive layout for all target form factors (atmosphere **drawing** is described above; assets in Phase 10).
-6. **Accessibility**: remappable controls, reduced motion, readable UI scaling.
-7. **Multiplayer or online leaderboards**: out of initial scope unless added later by explicit decision.
+1. **Cloud persistence**: online leaderboards or accounts (out of scope unless explicitly added).
+2. **Advanced alien choreography**: richer formations, scripted waves, and balance beyond the current simple spawner.
+3. **Audio**: music and sound effects.
+4. **Visual polish**: sprites or procedural art, particles, screen shake, responsive layout for all target form factors (beyond the Phase 7 Canvas prototype; assets in Phase 10).
+5. **Accessibility**: remappable controls, reduced motion, readable UI scaling.
+6. **Multiplayer or online leaderboards**: out of initial scope unless added later by explicit decision.

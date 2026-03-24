@@ -9,7 +9,13 @@ const workspaceRoot = dirname(fileURLToPath(import.meta.url));
 
 export default tseslint.config(
   {
-    ignores: ["**/dist/**", "**/node_modules/**", "coverage/**", "eslint.config.js"],
+    ignores: [
+      "**/dist/**",
+      "**/node_modules/**",
+      "coverage/**",
+      "eslint.config.js",
+      "**/vite.config.ts",
+    ],
   },
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
@@ -29,6 +35,14 @@ export default tseslint.config(
     files: ["tests/**/*.ts", "packages/**/*.test.ts", "vitest.config.ts"],
     rules: {
       "@typescript-eslint/no-non-null-assertion": "off",
+    },
+  },
+  {
+    files: ["packages/web/**/*.ts", "packages/web/**/*.tsx"],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+      },
     },
   },
 );

@@ -10,6 +10,8 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "build:core": "npm run build -w @space-fighter/core",
+    "build:web": "npm run build -w @space-fighter/web",
+    "dev:web": "npm run build:core && npm run dev -w @space-fighter/web",
     "clean": "npm run clean --workspaces --if-present",
     "lint": "eslint --config eslint.config.js .",
     "format": "prettier --write . \"../README.md\" \"../AGENTS.md\" \"../docs\" \"../data\"",

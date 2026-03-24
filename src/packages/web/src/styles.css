@@ -1,0 +1,171 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  background: #02040a;
+  color: #e8f0ff;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse 120% 80% at 50% 0%, #0a1428 0%, #02040a 55%);
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid rgba(120, 180, 255, 0.15);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #7dd3fc;
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 1rem;
+  min-height: 0;
+}
+
+.game-frame {
+  position: relative;
+  width: min(96vw, 1280px);
+  flex: 1;
+  max-height: min(88vh, 720px);
+  min-height: 360px;
+  border: 1px solid rgba(120, 180, 255, 0.25);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.45);
+}
+
+.game-canvas-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+.hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 0.5rem 0.75rem;
+  background: linear-gradient(to bottom, rgba(0, 8, 20, 0.75), transparent);
+  pointer-events: none;
+  font-size: 0.9rem;
+}
+
+.hud-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+}
+
+.hud-row strong {
+  color: #fde68a;
+  font-variant-numeric: tabular-nums;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  text-align: center;
+  background: rgba(2, 6, 18, 0.82);
+  backdrop-filter: blur(4px);
+}
+
+.overlay h2 {
+  margin: 0;
+  font-size: 1.75rem;
+  color: #7dd3fc;
+}
+
+.menu-high {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #fde68a;
+}
+
+.menu-help {
+  margin: 0;
+  max-width: 28rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: rgba(200, 220, 255, 0.75);
+}
+
+.overlay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+.btn {
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 0.55rem 1.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.btn.primary {
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+  color: #020617;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.btn.primary:hover {
+  filter: brightness(1.06);
+}
+
+.btn.ghost {
+  background: rgba(30, 58, 90, 0.5);
+  color: #e0f2fe;
+  border-color: rgba(120, 180, 255, 0.35);
+}
+
+.btn.ghost:hover {
+  background: rgba(40, 70, 110, 0.65);
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+}

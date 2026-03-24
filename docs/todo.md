@@ -103,10 +103,10 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 
 **Effort estimate:** L.
 
-- [ ] 7.1.1 - Bootstrap React app under `src/` (or `src/web/`); wire shared simulation to a game loop (`requestAnimationFrame` or fixed step).
-- [ ] 7.1.2 - Render playspace, ship, Earth/atmosphere, aliens, and projectiles per simulation state.
-- [ ] 7.1.3 - Keyboard input mapping to intents; optional fullscreen and resize handling.
-- [ ] 7.1.4 - UI screens: start, HUD (score/lives/wave), pause, game over; match Phase 6 flows.
+- [x] 7.1.1 - Bootstrap React app under `src/` (or `src/web/`); wire shared simulation to a game loop (`requestAnimationFrame` or fixed step).
+- [x] 7.1.2 - Render playspace, ship, Earth/atmosphere, aliens, and projectiles per simulation state.
+- [x] 7.1.3 - Keyboard input mapping to intents; optional fullscreen and resize handling.
+- [x] 7.1.4 - UI screens: start, HUD (score/lives/wave), pause, game over; match Phase 6 flows.
 
 ---
 

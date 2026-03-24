@@ -16,7 +16,10 @@ cd src
 npm install
 npm run build:core
 npm run test
+npm run dev:web
 ```
+
+The last command builds the core package and starts the Vite dev server for the React web app (`@space-fighter/web`).
 
 See [src/README.md](src/README.md) for scripts and structure.
 
@@ -26,3 +29,4 @@ See [src/README.md](src/README.md) for scripts and structure.
 - **Phase 2:** Deterministic fixed-timestep simulation—world bounds, viewport in world space, entities, collision layers and overlap hooks (`Simulation`, `SimulationWorld`). Details are in [docs/spec.md](docs/spec.md) under **Shared simulation**.
 - **Phases 3–5:** `SpaceFighterGame` — input intents, player thrust/drift/rotation, bullets, camera follow, Earth + atmosphere drag, transports/fighters/bombers, missiles/bombs, waves, Earth HP from bombs, combat resolution.
 - **Phase 6:** `SpaceFighterSession` — menu / playing / paused / game over; win (all `session.wavesToWin` waves spawned and no alien ships left) or lose (player or Earth destroyed); scoring (`pointsPerKill`, `waveBonusPerWave`); pluggable high-score persistence (`createMemoryScorePersistence`, `createWebLocalStorageScorePersistence`). Tunables in [data/game-defaults.json](data/game-defaults.json) (`schemaVersion` 3).
+- **Phase 7:** `@space-fighter/web` — Vite + React + Canvas 2D; `requestAnimationFrame` loop driving `SpaceFighterSession`; keyboard → `InputIntent` (WASD/arrows, Space/F fire, Esc pause); HUD (score, lives, wave, Earth HP); menu / pause / game over overlays; fullscreen and responsive canvas (`ResizeObserver`). Production build: `npm run build:web` from `src/`.
