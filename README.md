@@ -23,6 +23,16 @@ The last command builds the core package and starts the Vite dev server for the 
 
 See [src/README.md](src/README.md) for scripts and structure.
 
+## Docker (web client)
+
+From the repository root on Windows (PowerShell), build the image (Node `npm ci`, then `build:core` and `build:web` inside the container) and run nginx on a host port (default **8080**):
+
+```powershell
+.\utils\run-docker.ps1
+```
+
+Options: `-Port 3000` (preferred host port), `-ImageName my-tag:1`, `-NoCache`, `-NoBrowser` (skip opening the default browser). If the preferred port is already taken (for example **8080** in use), the script picks the next free TCP port and warns you. After nginx is up, your **default browser** opens to the game URL. Requires [Docker](https://docs.docker.com/get-docker/) installed and running.
+
 ## Implemented (high level)
 
 - **Phase 1:** Tooling and `@space-fighter/core` workspace under `src/`.

@@ -1,0 +1,11 @@
+# Build context hygiene (repository root)
+.git
+.gitignore
+**/.DS_Store
+**/Thumbs.db
+
+# Host installs and outputs — always fresh in the image
+src/node_modules
+**/node_modules
+**/dist
+coverage
