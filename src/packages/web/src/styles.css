@@ -66,6 +66,15 @@ body {
   inset: 0;
 }
 
+.game-canvas-wrap:focus {
+  outline: none;
+}
+
+.game-canvas-wrap:focus-visible {
+  outline: 2px solid rgba(120, 180, 255, 0.65);
+  outline-offset: 2px;
+}
+
 .game-canvas {
   display: block;
   width: 100%;

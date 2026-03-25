@@ -103,7 +103,7 @@ export function App(): ReactElement {
             <div className="overlay menu-overlay" role="dialog" aria-label="Main menu">
               <p className="menu-high">Best score: {highScore}</p>
               <p className="menu-help">
-                WASD / arrows — rotate & thrust · Space / F — fire · Esc — pause
+                ← → rotate · Space thrust · Z fire · Esc pause
               </p>
               <button type="button" className="btn primary" onClick={startGame}>
                 Start

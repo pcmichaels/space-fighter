@@ -59,6 +59,8 @@ export function GameCanvas({
     ro.observe(container);
     resize();
 
+    container.focus({ preventScroll: true });
+
     const loop = (now: number): void => {
       const dt = Math.min((now - last) / 1000, 0.1);
       last = now;
@@ -94,7 +96,13 @@ export function GameCanvas({
   }, [playing, session, inputRef, defaults, onPhaseChange]);
 
   return (
-    <div className="game-canvas-wrap" ref={containerRef}>
+    <div
+      className="game-canvas-wrap"
+      ref={containerRef}
+      tabIndex={-1}
+      role="application"
+      aria-label="Game controls: arrow keys, Space, Z"
+    >
       <canvas ref={canvasRef} className="game-canvas" aria-label="Game view" />
       <div className="hud" aria-hidden="true">
         <div className="hud-row">

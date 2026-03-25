@@ -13,10 +13,11 @@ export function createInitialCamera(g: GameDefaults): CameraState {
   };
 }
 
-/** Keep viewport rectangle inside world bounds (Phase 4). */
-export function updateCameraFollowPlayer(cam: CameraState, playerPos: Vec2, g: GameDefaults): void {
-  const hw = g.viewport.widthWorldUnits / 2;
-  const hh = g.viewport.heightWorldUnits / 2;
-  cam.centerX = Math.min(Math.max(playerPos.x, hw), g.world.width - hw);
-  cam.centerY = Math.min(Math.max(playerPos.y, hh), g.world.height - hh);
+/**
+ * Lock the camera to the player so the ship stays at the viewport center; the world scrolls past
+ * (viewport may extend outside world bounds near edges — see rendering).
+ */
+export function updateCameraFollowPlayer(cam: CameraState, playerPos: Vec2, _g: GameDefaults): void {
+  cam.centerX = playerPos.x;
+  cam.centerY = playerPos.y;
 }

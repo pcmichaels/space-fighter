@@ -63,6 +63,10 @@ export class SpaceFighterGame {
     this.camera = createInitialCamera(this.defaults);
     this.spawnEarth();
     this.spawnPlayer();
+    const p0 = this.world.get(this.playerId);
+    if (p0) {
+      updateCameraFollowPlayer(this.camera, p0.transform.position, this.defaults);
+    }
   }
 
   step(frameDeltaSeconds: number, input: InputIntent): void {
@@ -163,8 +167,9 @@ export class SpaceFighterGame {
     const player = ctx.world.get(this.playerId);
     if (player?.role?.kind === "player" && player.role.hp > 0) {
       let rot = 0;
-      if (input.rotateLeft) rot += g.player.rotationSpeedRadians;
-      if (input.rotateRight) rot -= g.player.rotationSpeedRadians;
+      // headingFromRotation uses +y down; increasing θ rotates the ship clockwise on screen.
+      if (input.rotateLeft) rot -= g.player.rotationSpeedRadians;
+      if (input.rotateRight) rot += g.player.rotationSpeedRadians;
       player.velocity.rotation = rot;
 
       const h = headingFromRotation(player.transform.rotation);

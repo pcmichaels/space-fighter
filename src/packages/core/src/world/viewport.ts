@@ -7,7 +7,8 @@ import type { WorldBounds } from "./bounds.js";
  * - **World space** covers the full playspace (`WorldBounds`), typically much larger than what the
  *   player sees at once (spec: viewport shows a small section of a larger playspace).
  * - **Viewport** is a rectangle in **world units** centered on the camera; it selects which region
- *   of the world is visible. Rendering maps that rectangle to pixel dimensions on each platform.
+ *   of the world is visible (the camera may sit on the player so the view can extend past world
+ *   edges). Rendering maps that rectangle to pixel dimensions on each platform.
  * - **Screen space** is platform-specific pixels; conversion uses the viewport’s world size and the
  *   target surface size (not implemented here—pure math helpers only).
  */

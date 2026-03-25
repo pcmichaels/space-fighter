@@ -20,6 +20,8 @@ The protagonist is a triangle-shaped ship, similar in spirit to classic defender
 - **Rotate left**: turns the ship counter-clockwise.
 - **Fire**: emits a bullet.
 
+**Web (default keyboard):** Left / Right arrow — rotate; **Space** — thrust; **Z** — fire; **Esc** — pause or resume when paused.
+
 ### Physics and environment
 
 - The game takes place in **space**: the ship **drifts** with momentum. If the player rotates without matching thrust to the desired vector, the ship continues moving according to prior velocity until thrust changes it.
@@ -61,7 +63,7 @@ Aliens attack Earth; the player destroys or repels them while managing movement,
 
 - **React + Vite** shell; **Canvas 2D** draws the world from `session.game.world` entities plus `SpaceFighterSnapshot` (camera, Earth HP, etc.).
 - **Loop**: `requestAnimationFrame` passes wall-clock frame delta to `SpaceFighterSession.step` (the core `Simulation` still applies its semi-fixed substeps internally).
-- **Input**: keyboard → `InputIntent` (WASD / arrows for thrust and rotation, Space / F to fire, Escape to pause or resume when paused).
+- **Input**: keyboard → `InputIntent` (Left/Right arrow rotate, Space thrust, Z fire, Escape to pause or resume when paused).
 - **UI**: HUD (score, player HP, wave index, Earth HP); overlays for menu (best score), pause, and game over (outcome + play again / menu); optional **fullscreen**; canvas size tracks its container via **ResizeObserver** (and device pixel ratio for sharp drawing).
 
 ### Atmosphere boundary — visual feedback (Phase 4.1.4)
@@ -70,7 +72,7 @@ Aliens attack Earth; the player destroys or repels them while managing movement,
 
 ### Camera (Phase 4)
 
-- **Shared core** updates `CameraState` so the viewport stays centered on the player while clamping the view rectangle inside world bounds (`updateCameraFollowPlayer`). Clients map camera + viewport to pixels.
+- **Shared core** updates `CameraState` so the viewport stays centered on the player (`updateCameraFollowPlayer`); the view is **not** clamped to world bounds so the ship remains on-screen at the viewport center while the world scrolls. Clients map camera + viewport to pixels; the web client draws stars in world space so the background moves with the playspace.
 
 ### Testing and quality
 

@@ -28,6 +28,38 @@ describe("SpaceFighterGame (phases 3–5)", () => {
     expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeGreaterThan(20);
   });
 
+  it("rotate right increases rotation (clockwise on screen with +y down)", () => {
+    const game = new SpaceFighterGame(gameDefaults);
+    const before = game.getSnapshot().playerRotation;
+    for (let i = 0; i < 30; i++) {
+      game.step(1 / 60, { thrust: false, rotateLeft: false, rotateRight: true, fire: false });
+    }
+    expect(game.getSnapshot().playerRotation).toBeGreaterThan(before);
+  });
+
+  it("rotate left decreases rotation (counter-clockwise on screen with +y down)", () => {
+    const game = new SpaceFighterGame(gameDefaults);
+    const before = game.getSnapshot().playerRotation;
+    for (let i = 0; i < 30; i++) {
+      game.step(1 / 60, { thrust: false, rotateLeft: true, rotateRight: false, fire: false });
+    }
+    expect(game.getSnapshot().playerRotation).toBeLessThan(before);
+  });
+
+  it("camera matches player after reset and while moving (viewport centered on ship)", () => {
+    const game = new SpaceFighterGame(gameDefaults);
+    let snap = game.getSnapshot();
+    expect(snap.camera.centerX).toBeCloseTo(snap.playerPosition.x);
+    expect(snap.camera.centerY).toBeCloseTo(snap.playerPosition.y);
+    const thrust = { thrust: true, rotateLeft: true, rotateRight: false, fire: false };
+    for (let i = 0; i < 400; i++) {
+      game.step(1 / 60, thrust);
+    }
+    snap = game.getSnapshot();
+    expect(snap.camera.centerX).toBeCloseTo(snap.playerPosition.x);
+    expect(snap.camera.centerY).toBeCloseTo(snap.playerPosition.y);
+  });
+
   it("reports core package version", () => {
     expect(CORE_PACKAGE_VERSION).toBe("0.3.0");
   });

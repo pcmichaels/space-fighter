@@ -5,7 +5,10 @@
 
 .DESCRIPTION
   Build context is the repository root. The image contains no host node_modules; dependencies are installed
-  inside the container via npm ci.
+  inside the container via npm ci (Dockerfile sets higher npm fetch retries/timeouts for flaky networks).
+
+  If `npm ci` still fails with ECONNRESET, retry the build, check VPN/proxy/DNS, or run `docker build` when the
+  registry is reachable.
 
   Chooses a free host port starting at -Port (default 8080), then opens your default browser to that URL once
   nginx responds (unless -NoBrowser).

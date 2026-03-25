@@ -192,12 +192,13 @@ Customize this section with your project description, technology stack, and arch
 
 ### Bug Documentation
 
-- When a bug is classified as such by the user, create a bug documentation file in `docs/`
-- Bug files MUST follow the pattern: `[BugName]Bug.md`
+- When a bug is classified as such by the user, create a bug documentation file under `docs/bugs/`
+- Bug files MUST be named: `[0001]-[DescriptionOfBug].md` — four-digit zero-padded sequence number, hyphen, then a short description of the bug (no spaces in the filename; use hyphens or PascalCase as you prefer for readability)
+- Maintain `docs/bugs/fixed/` for resolved bugs; **do not** move a bug file there until the fix is **confirmed by the project owner**
+- **Update the bug document on every attempt to fix it** (what was tried, outcome, next steps)
 - **Do not start working on a bug without a ticket**
 - Each bug file MUST include: Issue description, Current Status, Investigation Tasks, Technical Notes, Next Steps
 - **Bug Fixing Workflow:** Create a failing test first, then implement the fix, then verify the test passes
-- When a bug is fixed, move the file to `docs/bugs/fixed/`
 - **Numbering Rules:** ALL numbered lists MUST start at 1
 
 ### Feature Request Documentation

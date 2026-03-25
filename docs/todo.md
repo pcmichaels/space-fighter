@@ -136,6 +136,7 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [ ] 9.1.1 - Unit tests: physics step, collisions, missile caps, atmosphere rule, scoring.
 - [ ] 9.1.2 - Web integration or E2E for critical flows (start game, play, game over, restart).
 - [ ] 9.1.3 - CI pipeline: lint, test, build on change (tooling choice in Phase 1).
+- [x] 9.1.4 - Add regression tests for input rotation direction and camera centering (bugs 0001 and 0004).
 
 ---
 

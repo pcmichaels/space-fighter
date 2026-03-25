@@ -4,6 +4,7 @@ import {
   earthCenterWorld,
   worldToViewportNormalized,
   type SpaceFighterSnapshot,
+  type Viewport,
 } from "@space-fighter/core";
 import type { Entity } from "@space-fighter/core";
 
@@ -41,7 +42,7 @@ export function renderWorld(
     return Math.hypot(bx - ax, by - ay);
   };
 
-  drawStars(ctx, cssWidth, cssHeight);
+  drawStars(ctx, viewport, toCanvas, cssWidth, cssHeight);
 
   const [ecx, ecy] = toCanvas(ec.x, ec.y);
   const rAtm = worldRadiusToCss(defaults.earth.atmosphereRadius);
@@ -78,13 +79,13 @@ export function renderWorld(
         }
         break;
       case "transport":
-        drawTransport(ctx, e, toCanvas);
+        drawTransport(ctx, e, toCanvas, cssWidth, cssHeight);
         break;
       case "fighter":
-        drawAlienCircle(ctx, e, "#e85858", toCanvas);
+        drawAlienCircle(ctx, e, "#e85858", toCanvas, cssWidth, cssHeight);
         break;
       case "bomber":
-        drawAlienCircle(ctx, e, "#b848d8", toCanvas);
+        drawAlienCircle(ctx, e, "#b848d8", toCanvas, cssWidth, cssHeight);
         break;
       case "bullet":
         drawDot(ctx, e.transform.position.x, e.transform.position.y, 4, "#ffffff", toCanvas);
@@ -101,18 +102,69 @@ export function renderWorld(
   ctx.restore();
 }
 
-function drawStars(ctx: CanvasRenderingContext2D, cssWidth: number, cssHeight: number): void {
+function fract01(v: number): number {
+  return v - Math.floor(v);
+}
+
+/**
+ * Dense world-space stars in a grid around the visible viewport so parallax clearly shows movement
+ * (centered camera + sparse world stars made motion hard to see).
+ */
+function drawStars(
+  ctx: CanvasRenderingContext2D,
+  viewport: Viewport,
+  toCanvas: (wx: number, wy: number) => [number, number],
+  cssWidth: number,
+  cssHeight: number,
+): void {
+  const cell = 88;
+  const margin = cell * 2;
+  const minGX = Math.floor((viewport.centerX - viewport.halfWidth - margin) / cell);
+  const maxGX = Math.ceil((viewport.centerX + viewport.halfWidth + margin) / cell);
+  const minGY = Math.floor((viewport.centerY - viewport.halfHeight - margin) / cell);
+  const maxGY = Math.ceil((viewport.centerY + viewport.halfHeight + margin) / cell);
+
   ctx.save();
-  ctx.globalAlpha = 0.35;
-  ctx.fillStyle = "#aaccff";
-  const seed = 42;
-  for (let i = 0; i < 80; i++) {
-    const x = ((Math.sin(seed + i * 17) * 43758.5453) % 1) * cssWidth;
-    const y = ((Math.cos(seed + i * 31) * 23421.123) % 1) * cssHeight;
-    const s = 1 + (i % 3);
-    ctx.fillRect(Math.abs(x), Math.abs(y), s, s);
+  for (let gx = minGX; gx <= maxGX; gx++) {
+    for (let gy = minGY; gy <= maxGY; gy++) {
+      const base = gx * 318211 + gy * 70123;
+      for (let k = 0; k < 4; k++) {
+        const seed = base + k * 199;
+        const u = fract01(Math.sin(seed * 12.9898) * 43758.5453);
+        const v = fract01(Math.cos(seed * 78.233) * 28411.121);
+        const wx = gx * cell + u * cell;
+        const wy = gy * cell + v * cell;
+        const [cx, cy] = toCanvas(wx, wy);
+        if (cx < -4 || cx > cssWidth + 4 || cy < -4 || cy > cssHeight + 4) continue;
+        const s = 1 + (k % 3);
+        ctx.globalAlpha = 0.22 + (k % 4) * 0.07;
+        ctx.fillStyle = k % 5 === 0 ? "#ddeeff" : "#aaccff";
+        ctx.fillRect(cx, cy, s, s);
+      }
+    }
   }
   ctx.restore();
+}
+
+/** When an alien maps off-screen (common while camera stays on player), pin a marker to the nearest edge. */
+function clampToScreenEdge(
+  cx: number,
+  cy: number,
+  cssWidth: number,
+  cssHeight: number,
+  inset: number,
+): { x: number; y: number; edge: boolean } {
+  const loX = inset;
+  const hiX = cssWidth - inset;
+  const loY = inset;
+  const hiY = cssHeight - inset;
+  const inside = cx >= loX && cx <= hiX && cy >= loY && cy <= hiY;
+  if (inside) return { x: cx, y: cy, edge: false };
+  return {
+    x: Math.min(Math.max(cx, loX), hiX),
+    y: Math.min(Math.max(cy, loY), hiY),
+    edge: true,
+  };
 }
 
 function drawPlayer(
@@ -150,11 +202,29 @@ function drawTransport(
   ctx: CanvasRenderingContext2D,
   e: Entity,
   toCanvas: (wx: number, wy: number) => [number, number],
+  cssWidth: number,
+  cssHeight: number,
 ): void {
   if (!e.collision) return;
   if (e.collision.shape.kind !== "aabb") return;
   const { halfWidth, halfHeight } = e.collision.shape.aabb;
   const { x, y } = e.transform.position;
+  const [cx, cy] = toCanvas(x, y);
+  const inset = 10;
+  const proj = clampToScreenEdge(cx, cy, cssWidth, cssHeight, inset);
+  if (proj.edge) {
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = "#c4863d";
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 2;
+    const s = 12;
+    ctx.beginPath();
+    ctx.rect(proj.x - s / 2, proj.y - s / 2, s, s);
+    ctx.fill();
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    return;
+  }
   const [lx, ly] = toCanvas(x - halfWidth, y - halfHeight);
   const [rx, ry] = toCanvas(x + halfWidth, y + halfHeight);
   const left = Math.min(lx, rx);
@@ -175,12 +245,28 @@ function drawAlienCircle(
   e: Entity,
   color: string,
   toCanvas: (wx: number, wy: number) => [number, number],
+  cssWidth: number,
+  cssHeight: number,
 ): void {
   if (!e.collision) return;
   if (e.collision.shape.kind !== "circle") return;
   const r = e.collision.shape.circle.radius;
   const { x, y } = e.transform.position;
   const [cx, cy] = toCanvas(x, y);
+  const inset = 10;
+  const proj = clampToScreenEdge(cx, cy, cssWidth, cssHeight, inset);
+  if (proj.edge) {
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(proj.x, proj.y, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    return;
+  }
   const [px, py] = toCanvas(x + r, y);
   const rad = Math.hypot(px - cx, py - cy);
   ctx.fillStyle = color;
