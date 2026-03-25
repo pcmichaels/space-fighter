@@ -31,6 +31,7 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [x] 2.1.2 - Implement simulation tick API (step/update) with deterministic ordering for physics and AI.
 - [x] 2.1.3 - Add base entity types (position, velocity, rotation, collision primitives) and collision detection hooks.
 - [x] 2.1.4 - Document and implement collision layers (player, bullets, aliens, missiles, bombs, Earth/atmosphere as needed).
+- [x] 2.1.5 - Remove/relax any hard "upper limit" so the player can travel arbitrarily far into space (away from Earth).
 
 ---
 
@@ -51,7 +52,7 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 
 ## Phase 4: Viewport, camera, Earth, and atmosphere
 
-**Objective:** **Viewport** shows a subset of the world; model **Earth** and **atmosphere**; player must avoid atmosphere—**drag-down** behavior when entering (define exact penalty: damage, loss of life, or game over).
+**Objective:** **Viewport** shows a subset of the world; model **Earth** (as a flat crashable line) and **atmosphere**; add **fuel** + **fuel stations** near Earth; ensure collisions and boundaries match the spec.
 
 **Dependencies:** Phases 2–3.
 
@@ -61,6 +62,14 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [x] 4.1.2 - Represent Earth (geometry or region) and atmosphere boundary in world space.
 - [x] 4.1.3 - Implement atmosphere entry detection and drag-down effect on player state (document chosen rules in spec or README).
 - [x] 4.1.4 - Visual feedback plan for atmosphere boundary (implementation in Phase 10 can refine assets).
+- [x] 4.2.1 - Change Earth representation from disk/region to a **flat line/segment** used for collision with both player and aliens.
+- [x] 4.2.2 - Implement crash/impact collision rules for ship-vs-Earth-line and alien-vs-Earth-line (damage/bounce/destroy semantics; align with lose/win rules as defined).
+- [x] 4.2.3 - Implement **fuel** stat on the player; apply fuel consumption during **thrust** (rate tunable via `data/` or `game-defaults.json`).
+- [x] 4.2.4 - Define behavior for **fuel depleted** (mark "out of fuel" state and trigger lose in Phase 6 rules).
+- [x] 4.2.5 - Implement **fuel station spawning** in a near-Earth zone with **random positions**.
+- [x] 4.2.6 - Implement fuel station interaction (refuel on contact/overlap) and render/refill behavior for both world updates and HUD.
+- [ ] 4.2.7 - Add **Earth buildings** anchored to the Earth line (spawn/layout rules and collision representation).
+- [ ] 4.2.8 - Implement building damage/destruction from alien ordnance impacts; derive Earth health from remaining buildings (or building HP).
 
 ---
 
@@ -77,6 +86,10 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [x] 5.1.3 - Bomber: bomb drops toward Earth, separate missile limit of one at a time.
 - [x] 5.1.4 - Waves/spawning rules and alien–player projectile hit resolution (damage/kill).
 - [x] 5.1.5 - Earth damage from bombs (integrate with win/lose design in Phase 6).
+- [ ] 5.1.6 - Adjust alien initial intent so aliens **try to attack Earth** from the start (spawning and AI targeting defaults).
+- [ ] 5.1.7 - Implement missile ordnance collision with the **flat Earth line** so each missile that lands on Earth reduces **Earth HP/health**.
+- [ ] 5.1.8 - Ensure alien missile collision with the player triggers the "ship hit by missile" loss path (loss rules in Phase 6).
+- [ ] 5.1.9 - Introduce **difficulty levels** (Easy → higher): tune alien speed and aggressiveness via configurable parameters.
 
 ---
 
@@ -92,6 +105,10 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [x] 6.1.2 - Session state machine: menu / playing / paused / game over; restart without reload.
 - [x] 6.1.3 - Scoring rules (points per kill, bonuses) and display hooks for UI.
 - [x] 6.1.4 - Persist high scores locally (e.g. `localStorage` on web, AsyncStorage on native); cloud sync out of scope unless added later.
+- [ ] 6.1.5 - Add lose condition: **ship runs out of fuel**.
+- [ ] 6.1.6 - Add lose condition: **ship is hit by an enemy missile**.
+- [ ] 6.1.7 - Define lose/win precedence if both could occur in the same simulation step (document the rule).
+- [ ] 6.2.1 - Update scoring to: **+1 per alien destroyed**, **-1 per Earth building destroyed** (remove/replace wave bonus rules if they conflict with the spec).
 
 ---
 
@@ -107,6 +124,9 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [x] 7.1.2 - Render playspace, ship, Earth/atmosphere, aliens, and projectiles per simulation state.
 - [x] 7.1.3 - Keyboard input mapping to intents; optional fullscreen and resize handling.
 - [x] 7.1.4 - UI screens: start, HUD (score/lives/wave), pause, game over; match Phase 6 flows.
+- [ ] 7.1.5 - Add HUD elements for **fuel** (current fuel amount/indicator) and fuel station feedback.
+- [ ] 7.1.6 - Render **Earth buildings** and add HUD feedback for building damage / remaining buildings (Earth health).
+- [ ] 7.1.7 - Add difficulty selection UI (at least Easy + one higher level) on menu/start screen.
 
 ---
 
@@ -122,6 +142,8 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [ ] 8.1.2 - Touch control layout that maps to thrust/rotate/fire; test on tablet and phone form factors.
 - [ ] 8.1.3 - Performance tuning for target devices; asset loading paths per platform.
 - [ ] 8.1.4 - Parity with web for core gameplay (start, pause, game over, scoring).
+- [ ] 8.1.5 - Add mobile HUD fuel display + fuel station UX parity with web.
+- [ ] 8.1.6 - Add mobile UI for difficulty selection and building/Earth-health feedback parity with web.
 
 ---
 
@@ -137,6 +159,8 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [ ] 9.1.2 - Web integration or E2E for critical flows (start game, play, game over, restart).
 - [ ] 9.1.3 - CI pipeline: lint, test, build on change (tooling choice in Phase 1).
 - [x] 9.1.4 - Add regression tests for input rotation direction and camera centering (bugs 0001 and 0004).
+- [ ] 9.1.5 - Add unit/integration tests for fuel consumption/refueling, fuel depletion lose state, missile->Earth damage, and missile->player lose state.
+- [ ] 9.1.6 - Add tests for building damage model, scoring (+1 alien, -1 building), and difficulty scaling effects on alien behavior.
 
 ---
 

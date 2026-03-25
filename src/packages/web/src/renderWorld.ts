@@ -1,7 +1,7 @@
 import type { GameDefaults } from "@space-fighter/core";
 import {
   createViewportCenteredOn,
-  earthCenterWorld,
+  earthLineYWorld,
   worldToViewportNormalized,
   type SpaceFighterSnapshot,
   type Viewport,
@@ -35,48 +35,45 @@ export function renderWorld(
     return [n.x * cssWidth, n.y * cssHeight];
   };
 
-  const ec = earthCenterWorld(defaults);
-  const worldRadiusToCss = (rWorld: number): number => {
-    const [ax, ay] = toCanvas(ec.x, ec.y);
-    const [bx, by] = toCanvas(ec.x + rWorld, ec.y);
-    return Math.hypot(bx - ax, by - ay);
-  };
-
   drawStars(ctx, viewport, toCanvas, cssWidth, cssHeight);
 
-  const [ecx, ecy] = toCanvas(ec.x, ec.y);
-  const rAtm = worldRadiusToCss(defaults.earth.atmosphereRadius);
-  const rSolid = worldRadiusToCss(defaults.earth.earthRadius);
+  const lineY = earthLineYWorld(defaults);
+  const topAtmY = lineY - defaults.earth.atmosphereHeight;
+  const [, lineCy] = toCanvas(0, lineY);
+  const [, atmCy] = toCanvas(0, topAtmY);
 
-  ctx.globalAlpha = 0.22;
+  // Atmosphere band.
+  ctx.save();
+  ctx.globalAlpha = 0.16;
   ctx.fillStyle = "rgba(120, 190, 255, 0.35)";
-  ctx.beginPath();
-  ctx.arc(ecx, ecy, rAtm, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 1;
+  ctx.fillRect(0, Math.min(atmCy, lineCy), cssWidth, Math.abs(lineCy - atmCy));
+  ctx.restore();
 
-  const earthGrad = ctx.createRadialGradient(ecx, ecy, rSolid * 0.1, ecx, ecy, rSolid);
+  // Earth (filled below line) + horizon stroke.
+  const earthGrad = ctx.createLinearGradient(0, lineCy - 6, 0, lineCy + 28);
   earthGrad.addColorStop(0, "#2a8a72");
-  earthGrad.addColorStop(0.6, "#1a5c4a");
+  earthGrad.addColorStop(0.5, "#1a5c4a");
   earthGrad.addColorStop(1, "#0d3d32");
   ctx.fillStyle = earthGrad;
-  ctx.beginPath();
-  ctx.arc(ecx, ecy, rSolid, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(100, 220, 180, 0.5)";
+  ctx.fillRect(0, lineCy, cssWidth, cssHeight - lineCy);
+  ctx.strokeStyle = "rgba(120, 255, 210, 0.6)";
   ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, lineCy);
+  ctx.lineTo(cssWidth, lineCy);
   ctx.stroke();
 
   const sorted = [...entities].sort((a, b) => a.id - b.id);
   for (const e of sorted) {
     if (!e.role) continue;
     switch (e.role.kind) {
-      case "earthStatic":
-        break;
       case "player":
         if (!snap.isPlayerDestroyed) {
           drawPlayer(ctx, e, toCanvas);
         }
+        break;
+      case "fuelStation":
+        drawFuelStation(ctx, e, defaults, toCanvas, cssWidth, cssHeight);
         break;
       case "transport":
         drawTransport(ctx, e, toCanvas, cssWidth, cssHeight);
@@ -99,6 +96,31 @@ export function renderWorld(
     }
   }
 
+  ctx.restore();
+}
+
+function drawFuelStation(
+  ctx: CanvasRenderingContext2D,
+  e: Entity,
+  defaults: GameDefaults,
+  toCanvas: (wx: number, wy: number) => [number, number],
+  cssWidth: number,
+  cssHeight: number,
+): void {
+  const sh = e.collision?.shape;
+  const rWorld = sh?.kind === "circle" ? sh.circle.radius : defaults.fuelStations.radius;
+  const [cx, cy] = toCanvas(e.transform.position.x, e.transform.position.y);
+  if (cx < -50 || cx > cssWidth + 50 || cy < -50 || cy > cssHeight + 50) return;
+  const [px, py] = toCanvas(e.transform.position.x + rWorld, e.transform.position.y);
+  const r = Math.max(3, Math.hypot(px - cx, py - cy));
+  ctx.save();
+  ctx.fillStyle = "rgba(250, 204, 21, 0.85)";
+  ctx.strokeStyle = "rgba(0, 0, 0, 0.45)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
   ctx.restore();
 }
 

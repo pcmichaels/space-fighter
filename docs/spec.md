@@ -2,7 +2,7 @@
 
 ## Overview
 
-Space Fighter is a defender-style action game in which the player pilots a triangular ship to protect Earth from invading alien forces. The experience targets the web (browser), tablets, and phones. Gameplay emphasizes momentum-based movement in space, aiming and thrust management, and prioritizing threats across multiple alien types with distinct behaviors.
+Space Fighter is a defender-style action game in which the player pilots a triangular ship to protect Earth from invading alien forces. The experience targets the web (browser), tablets, and phones. Gameplay emphasizes momentum-based movement in space, aiming and thrust management, and prioritizing threats across multiple alien types with distinct behaviors. Planned changes to Earth geometry, fuel, and lose conditions are listed under [Feature requests](#feature-requests); until those are implemented, behavior may follow the older descriptions in [Architecture](#architecture).
 
 ## Requirements
 
@@ -37,6 +37,37 @@ The protagonist is a triangle-shaped ship, similar in spirit to classic defender
 ### Game objective (high level)
 
 Aliens attack Earth; the player destroys or repels them while managing movement, atmosphere hazards, and enemy fire. **Implemented (shared core):** win when `session.wavesToWin` waves have been spawned and no transport/fighter/bomber entities remain; lose when the player is destroyed or Earth HP reaches zero. Scoring uses `session.pointsPerKill` and `session.waveBonusPerWave` (see `game-defaults.json`).
+
+## Feature requests
+
+The following items are **requested** product behavior. They are not necessarily implemented yet; where they conflict with [Architecture](#architecture), implementation work should converge on this section.
+
+1. **Earth as a flat line** — Earth is modeled as a **flat line** (e.g. a horizontal segment or edge) that acts as a **solid barrier**. Both the **player ship** and **alien ships** can **crash into** it (collision rules: destruction, bounce, or damage—exact outcome is an implementation detail, but the line is shared collision geometry for all craft).
+
+2. **No upper limit on travel** — There is **no upper bound** on how far the player may move **into space** (the direction away from Earth). The player may travel arbitrarily far in that direction; the simulation or world should not impose a hard ceiling that blocks upward exploration.
+
+3. **Fuel** — The player has a **fuel** reserve. **Thrust** consumes a **small amount of fuel** for as long as thrust is applied (or per fixed time step—exact rate is tunable). Rotation and firing do not need to consume fuel unless design later says otherwise.
+
+4. **Fuel stations near Earth** — **Refueling** is only available **near Earth**. **Fuel stations** spawn at **random positions** in that near-Earth zone (e.g. distributed along or above the Earth line). Stations restock fuel on contact or overlap—interaction details are implementation details.
+
+5. **Earth health from alien attacks** — Aliens **initially seek to attack Earth**. Each **enemy missile** (or equivalent ordnance) that **lands on or hits Earth** reduces **Earth health** by some amount. This aligns Earth HP with missile strikes as well as any other Earth-targeting weapons already in the design.
+
+6. **Lose conditions** — The game is **lost** when **any** of these occurs:
+   - **Earth** has sustained **damage at or above** a configured threshold (Earth health reaches zero or a fail state); or
+   - The **ship runs out of fuel** (fuel depleted with no recovery before a fail rule triggers); or
+   - The **player ship is hit by an enemy missile** (player destruction).
+
+   Win conditions remain as in the rest of the spec (e.g. waves cleared); if both win and lose are possible in the same frame, define precedence in implementation (typically lose first).
+
+7. **Levels / difficulty** — Introduce difficulty levels (at minimum **Easy** and one or more **higher** levels). On **Easy**, aliens are **slower** and **less aggressive**; at higher levels, aliens become **faster** and **more aggressive** (e.g. higher turn rate, pursuit strength, firing rates, tighter formations, shorter reaction times—exact parameters are implementation tunables).
+
+8. **Buildings on Earth line** — In addition to Earth being a flat line, add **buildings** attached to the Earth line. **Damage to buildings** represents **damage to Earth**: Earth health is effectively derived from the number/health of buildings remaining. Missiles/bombs impacting Earth should primarily damage/destroy buildings.
+
+9. **Scoring (simple)** — Scoring uses a simple rule:
+   - **+1** score for each **alien destroyed**
+   - **-1** score for each **Earth building destroyed**
+
+   If score would go negative, allow it to go negative unless a later rule clamps it (not required by this request).
 
 ## Architecture
 

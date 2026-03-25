@@ -6,7 +6,7 @@ The ship must **never** reach the edge of the screen: it should remain fixed at 
 
 ## Current Status
 
-- **Fix implemented** (2025-03-24) — camera no longer clamped to world bounds; stars drawn in world space. Awaiting owner confirmation before `docs/bugs/fixed/`.
+- **Fixed and confirmed by project owner** (2026-03-25).
 
 ## Investigation Tasks
 
@@ -19,11 +19,10 @@ The ship must **never** reach the edge of the screen: it should remain fixed at 
 
 1. **Before:** `updateCameraFollowPlayer` clamped the camera so the viewport stayed inside world bounds, so near edges the ship slid to the screen edge.
 2. **After:** Camera center equals player position always; simulation still uses world coordinates (unchanged). Viewport may extend past world edges (void shows as clear / base fill).
-3. **Stars:** Screen-fixed originally; then sparse world stars (80). **Now:** dense **tiled** world-space stars in a grid around the visible viewport (deterministic per cell) so motion is obvious while the camera stays on the player.
-4. **Reset:** After `spawnPlayer`, camera snaps to the player so the first snapshot matches.
-5. **Aliens “vanishing”:** With a player-centered camera, ships moving toward Earth often scroll **off the bottom** of the viewport before reaching the planet. **Rendering:** transports / fighters / bombers that map **off-screen** draw a **small edge marker** (clamped to the screen inset) so they remain visible at the nearest edge.
+3. **Stars:** Were sparse and could appear “stationary.” Stars are now drawn from a dense tiled grid around the visible viewport using world positions so the background clearly moves while the camera stays on the player.
+4. **Aliens “vanishing”:** With a player-centered camera, ships moving toward Earth can scroll **off the bottom** of the viewport before reaching the planet. Rendering for transports/fighters/bombers now draws a small **edge marker** clamped to the screen inset when off-screen.
+5. **Reset:** After `spawnPlayer`, camera snaps to the player so the first snapshot matches.
 
 ## Next Steps
 
-1. Owner: confirm star motion and edge markers feel right; close to `docs/bugs/fixed/` when satisfied.
-2. Optional: directional chevrons or minimap instead of edge dots if overlapping markers are confusing.
+1. None — closed.

@@ -94,4 +94,22 @@ describe("Phase 2 simulation", () => {
     expect(viewportFitsInWorld(vp, gameDefaults.world)).toBe(true);
     expect(gameDefaults.viewport.widthWorldUnits).toBeLessThan(gameDefaults.world.width);
   });
+
+  it("does not clamp upward travel (Phase 2.1.5)", () => {
+    const settings = simulationSettingsFromGameDefaults(gameDefaults);
+    const sim = new Simulation(settings);
+    const world = new SimulationWorld();
+    const id = world.spawn({
+      transform: { position: vec2(100, 1), rotation: 0 },
+      velocity: { linear: vec2(0, -250), rotation: 0 },
+    });
+
+    // Step enough real-time to run multiple fixed substeps.
+    for (let i = 0; i < 30; i++) {
+      sim.step(world, settings.fixedTimestepSeconds, {});
+    }
+
+    const y = world.get(id)!.transform.position.y;
+    expect(y).toBeLessThan(0);
+  });
 });

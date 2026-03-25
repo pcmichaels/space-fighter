@@ -28,6 +28,7 @@ export function GameCanvas({
   const livesRef = useRef<HTMLSpanElement>(null);
   const waveRef = useRef<HTMLSpanElement>(null);
   const earthRef = useRef<HTMLSpanElement>(null);
+  const fuelRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (!playing) return;
@@ -79,6 +80,8 @@ export function GameCanvas({
       if (livesRef.current) livesRef.current.textContent = String(Math.max(0, game.playerHp));
       if (waveRef.current) waveRef.current.textContent = String(game.waveIndex);
       if (earthRef.current) earthRef.current.textContent = String(Math.max(0, game.earthHp));
+      if (fuelRef.current)
+        fuelRef.current.textContent = `${String(game.playerFuel)}/${String(game.playerMaxFuel)}`;
 
       if (snap.phase !== "playing") {
         onPhaseChange(snap.phase);
@@ -117,6 +120,9 @@ export function GameCanvas({
           </span>
           <span>
             Earth: <strong ref={earthRef}>0</strong>
+          </span>
+          <span>
+            Fuel: <strong ref={fuelRef}>0</strong>
           </span>
         </div>
       </div>

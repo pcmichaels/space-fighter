@@ -8,7 +8,7 @@ import type { ScorePersistence } from "./persistence.js";
 /** Phase 6 session / UI flow (no rendering). */
 export type SessionPhase = "menu" | "playing" | "paused" | "gameOver";
 
-export type GameOverOutcome = "victory" | "playerDestroyed" | "earthDestroyed";
+export type GameOverOutcome = "victory" | "playerDestroyed" | "earthDestroyed" | "outOfFuel";
 
 export interface SpaceFighterSessionSnapshot {
   readonly phase: SessionPhase;
@@ -89,6 +89,10 @@ export class SpaceFighterSession {
     }
     if (snap.isEarthDestroyed) {
       this.endGame("earthDestroyed", snap.score);
+      return;
+    }
+    if (snap.isOutOfFuel) {
+      this.endGame("outOfFuel", snap.score);
       return;
     }
     if (this.game.isVictoryConditionMet()) {

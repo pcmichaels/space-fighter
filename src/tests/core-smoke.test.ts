@@ -4,7 +4,7 @@ import { CORE_PACKAGE_VERSION, gameDefaults } from "@space-fighter/core";
 describe("@space-fighter/core", () => {
   it("exposes package metadata and loads data defaults", () => {
     expect(CORE_PACKAGE_VERSION).toBe("0.3.0");
-    expect(gameDefaults.schemaVersion).toBe(3);
+    expect(gameDefaults.schemaVersion).toBe(4);
     expect(gameDefaults.world.width).toBeGreaterThan(0);
     expect(gameDefaults.viewport.widthWorldUnits).toBeLessThan(gameDefaults.world.width);
     expect(gameDefaults.player.thrustAcceleration).toBeGreaterThan(0);

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "simulation": {
     "fixedTimestepSeconds": 0.016666666666666666,
     "maxSubstepsPerFrame": 8
@@ -18,7 +18,9 @@
     "maxSpeed": 520,
     "radius": 14,
     "hitPoints": 3,
-    "fireCooldownSeconds": 0.16
+    "fireCooldownSeconds": 0.16,
+    "maxFuel": 100,
+    "fuelBurnPerSecondWhileThrusting": 8
   },
   "bullet": {
     "speed": 920,
@@ -28,12 +30,24 @@
   },
   "earth": {
     "centerXFraction": 0.5,
-    "centerYOffsetFromBottom": 200,
-    "earthRadius": 260,
-    "atmosphereRadius": 480,
+    "lineYOffsetFromBottom": 200,
+    "atmosphereHeight": 260,
     "atmosphereDragPerSecond": 0.42,
     "atmosphereSinkAcceleration": 220,
-    "maxHitPoints": 100
+    "maxHitPoints": 100,
+    "impactDamage": {
+      "transport": 18,
+      "fighter": 6,
+      "bomber": 12,
+      "player": 999
+    }
+  },
+  "fuelStations": {
+    "maxStations": 3,
+    "spawnIntervalSeconds": 8,
+    "radius": 18,
+    "nearEarthSpawnHeight": 600,
+    "xPadding": 200
   },
   "aliens": {
     "transport": {

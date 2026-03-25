@@ -9,6 +9,8 @@ export interface WorldBounds {
 export function clampToWorld(position: Vec2, bounds: WorldBounds): Vec2 {
   return {
     x: Math.min(Math.max(position.x, 0), bounds.width),
-    y: Math.min(Math.max(position.y, 0), bounds.height),
+    // Phase 2.1.5: allow travelling arbitrarily far "up" into space (negative Y).
+    // Keep the lower bound to avoid drifting infinitely "down" past the configured playspace.
+    y: Math.min(position.y, bounds.height),
   };
 }

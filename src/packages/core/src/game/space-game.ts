@@ -6,7 +6,7 @@ import { Simulation, type StepContext, type StepHooks } from "../simulation/simu
 import { simulationSettingsFromGameDefaults } from "../simulation/from-game-defaults.js";
 import { SimulationWorld } from "../simulation/world-state.js";
 import { createInitialCamera, updateCameraFollowPlayer, type CameraState } from "./camera.js";
-import { earthCenterWorld, isInAtmosphere } from "./earth-geometry.js";
+import { earthCenterWorld, earthLineYWorld, isInAtmosphere } from "./earth-geometry.js";
 import type { InputIntent } from "./input.js";
 import { emptyInputIntent } from "./input.js";
 import { clampVecMagnitude, headingFromRotation, normalizeOrZero, vecLength } from "./math2d.js";
@@ -16,6 +16,9 @@ export { emptyInputIntent } from "./input.js";
 
 export interface SpaceFighterSnapshot {
   readonly playerHp: number;
+  readonly playerFuel: number;
+  readonly playerMaxFuel: number;
+  readonly isOutOfFuel: boolean;
   readonly earthHp: number;
   readonly score: number;
   /** Count of waves spawned this run; caps at `session.wavesToWin`. */
@@ -36,13 +39,14 @@ export class SpaceFighterGame {
   private readonly defaults: GameDefaults;
 
   private playerId!: EntityId;
-  private earthEntityId!: EntityId;
   private camera: CameraState;
 
   private earthHp: number;
   private score = 0;
   private waveIndex = 0;
   private waveTimer = 0;
+  private fuelStationTimer = 0;
+  private rngState = 1;
 
   private pendingInput: InputIntent = emptyInputIntent;
 
@@ -60,12 +64,14 @@ export class SpaceFighterGame {
     this.score = 0;
     this.waveIndex = 0;
     this.waveTimer = 0;
+    this.fuelStationTimer = 0;
+    this.rngState = 1;
     this.camera = createInitialCamera(this.defaults);
-    this.spawnEarth();
     this.spawnPlayer();
+    this.spawnInitialFuelStations();
     const p0 = this.world.get(this.playerId);
     if (p0) {
-      updateCameraFollowPlayer(this.camera, p0.transform.position, this.defaults);
+      updateCameraFollowPlayer(this.camera, p0.transform.position);
     }
   }
 
@@ -85,14 +91,18 @@ export class SpaceFighterGame {
     this.simulation.step(this.world, frameDeltaSeconds, hooks);
     const p = this.world.get(this.playerId);
     if (p) {
-      updateCameraFollowPlayer(this.camera, p.transform.position, this.defaults);
+      updateCameraFollowPlayer(this.camera, p.transform.position);
     }
   }
 
   getSnapshot(): SpaceFighterSnapshot {
     const p = this.world.get(this.playerId);
+    const fuel = p?.role?.kind === "player" ? Math.max(0, Math.floor(p.role.fuel)) : 0;
     return {
       playerHp: p?.role?.kind === "player" ? p.role.hp : 0,
+      playerFuel: fuel,
+      playerMaxFuel: this.defaults.player.maxFuel,
+      isOutOfFuel: fuel <= 0,
       earthHp: this.earthHp,
       score: this.score,
       waveIndex: this.waveIndex,
@@ -126,21 +136,6 @@ export class SpaceFighterGame {
     return k === "transport" || k === "fighter" || k === "bomber";
   }
 
-  private spawnEarth(): void {
-    const g = this.defaults;
-    const c = earthCenterWorld(g);
-    this.earthEntityId = this.world.spawn({
-      transform: { position: { ...c }, rotation: 0 },
-      velocity: { linear: vec2(0, 0), rotation: 0 },
-      collision: {
-        shape: { kind: "circle", circle: { radius: g.earth.earthRadius } },
-        layer: CollisionLayer.Earth,
-        mask: CollisionLayer.Bomb,
-      },
-      role: { kind: "earthStatic" },
-    });
-  }
-
   private spawnPlayer(): void {
     const g = this.defaults;
     const p = g.player;
@@ -155,7 +150,7 @@ export class SpaceFighterGame {
         layer: CollisionLayer.Player,
         mask: combineLayers(CollisionLayer.Alien, CollisionLayer.AlienMissile, CollisionLayer.Bomb),
       },
-      role: { kind: "player", hp: p.hitPoints, fireCooldown: 0 },
+      role: { kind: "player", hp: p.hitPoints, fireCooldown: 0, fuel: p.maxFuel },
     });
   }
 
@@ -173,9 +168,14 @@ export class SpaceFighterGame {
       player.velocity.rotation = rot;
 
       const h = headingFromRotation(player.transform.rotation);
-      if (input.thrust) {
+      const canThrust = input.thrust && player.role.fuel > 0;
+      if (canThrust) {
         const acc = scale(h, g.player.thrustAcceleration * dt);
         player.velocity.linear = add(player.velocity.linear, acc);
+        player.role.fuel = Math.max(
+          0,
+          player.role.fuel - g.player.fuelBurnPerSecondWhileThrusting * dt,
+        );
       }
       player.velocity.linear = clampVecMagnitude(player.velocity.linear, g.player.maxSpeed);
 
@@ -249,9 +249,6 @@ export class SpaceFighterGame {
     const bombHit = this.resolveBombHits(ea, eb);
     if (bombHit) {
       const [bomb, other] = bombHit;
-      if (other.id === this.earthEntityId) {
-        this.earthHp -= this.defaults.aliens.bomber.bombDamageToEarth;
-      }
       if (other.role?.kind === "player") {
         other.role.hp -= 2;
       }
@@ -272,10 +269,8 @@ export class SpaceFighterGame {
   }
 
   private resolveBombHits(ea: Entity, eb: Entity): [Entity, Entity] | undefined {
-    if (ea.role?.kind === "bomb" && (eb.id === this.earthEntityId || eb.role?.kind === "player"))
-      return [ea, eb];
-    if (eb.role?.kind === "bomb" && (ea.id === this.earthEntityId || ea.role?.kind === "player"))
-      return [eb, ea];
+    if (ea.role?.kind === "bomb" && eb.role?.kind === "player") return [ea, eb];
+    if (eb.role?.kind === "bomb" && ea.role?.kind === "player") return [eb, ea];
     return undefined;
   }
 
@@ -324,7 +319,126 @@ export class SpaceFighterGame {
       this.waveIndex += 1;
     }
 
+    this.handleEarthLineImpacts(ctx);
+    this.handleFuelStations(ctx);
     this.cleanupDeadAliens(ctx);
+  }
+
+  private handleEarthLineImpacts(ctx: StepContext): void {
+    const g = this.defaults;
+    const lineY = earthLineYWorld(g);
+
+    for (const id of ctx.world.sortedEntityIds()) {
+      const e = ctx.world.get(id);
+      if (!e?.role) continue;
+      if (e.transform.position.y < lineY) continue;
+
+      if (e.role.kind === "player") {
+        // Crash ends the run (Phase 4.2.2); large damage to guarantee destruction.
+        e.role.hp -= g.earth.impactDamage.player;
+        continue;
+      }
+      if (e.role.kind === "alienMissile" || e.role.kind === "bomb") {
+        this.earthHp -= e.role.damage;
+        ctx.world.remove(id);
+        continue;
+      }
+      if (e.role.kind === "bullet") {
+        ctx.world.remove(id);
+        continue;
+      }
+      if (e.role.kind === "transport") {
+        this.earthHp -= g.earth.impactDamage.transport;
+        ctx.world.remove(id);
+        continue;
+      }
+      if (e.role.kind === "fighter") {
+        this.earthHp -= g.earth.impactDamage.fighter;
+        ctx.world.remove(id);
+        continue;
+      }
+      if (e.role.kind === "bomber") {
+        this.earthHp -= g.earth.impactDamage.bomber;
+        ctx.world.remove(id);
+        continue;
+      }
+      if (e.role.kind === "fuelStation") {
+        // Stations should never spawn under the line, but just in case.
+        ctx.world.remove(id);
+      }
+    }
+  }
+
+  private handleFuelStations(ctx: StepContext): void {
+    const g = this.defaults;
+    const player = ctx.world.get(this.playerId);
+    if (player?.role?.kind !== "player") return;
+
+    // Refuel on overlap.
+    const pr = g.player.radius;
+    for (const id of ctx.world.sortedEntityIds()) {
+      const e = ctx.world.get(id);
+      if (e?.role?.kind !== "fuelStation") continue;
+      const sh = e.collision?.shape;
+      const rr = sh?.kind === "circle" ? sh.circle.radius : g.fuelStations.radius;
+      const dx = e.transform.position.x - player.transform.position.x;
+      const dy = e.transform.position.y - player.transform.position.y;
+      if (dx * dx + dy * dy <= (pr + rr) * (pr + rr)) {
+        player.role.fuel = g.player.maxFuel;
+        ctx.world.remove(id);
+      }
+    }
+
+    // Spawn to keep population near Earth.
+    const existing = this.countFuelStations(ctx);
+    if (existing >= g.fuelStations.maxStations) return;
+    this.fuelStationTimer -= ctx.deltaSeconds;
+    if (this.fuelStationTimer > 0) return;
+    this.spawnFuelStation(ctx);
+    this.fuelStationTimer = g.fuelStations.spawnIntervalSeconds;
+  }
+
+  private spawnInitialFuelStations(): void {
+    const g = this.defaults;
+    for (let i = 0; i < g.fuelStations.maxStations; i++) {
+      this.spawnFuelStation({ world: this.world, deltaSeconds: 0, bounds: this.defaults.world });
+    }
+    this.fuelStationTimer = g.fuelStations.spawnIntervalSeconds;
+  }
+
+  private countFuelStations(ctx: StepContext): number {
+    let n = 0;
+    for (const id of ctx.world.sortedEntityIds()) {
+      const e = ctx.world.get(id);
+      if (e?.role?.kind === "fuelStation") n += 1;
+    }
+    return n;
+  }
+
+  private spawnFuelStation(ctx: Pick<StepContext, "world" | "bounds" | "deltaSeconds">): void {
+    const g = this.defaults;
+    const lineY = earthLineYWorld(g);
+    const pad = g.fuelStations.xPadding;
+    const x = pad + this.nextRand01() * Math.max(1, g.world.width - pad * 2);
+    const minY = Math.max(0, lineY - g.fuelStations.nearEarthSpawnHeight);
+    const maxY = Math.max(0, lineY - g.fuelStations.radius * 2);
+    const y = minY + this.nextRand01() * Math.max(1, maxY - minY);
+    ctx.world.spawn({
+      transform: { position: vec2(x, y), rotation: 0 },
+      velocity: { linear: vec2(0, 0), rotation: 0 },
+      collision: {
+        shape: { kind: "circle", circle: { radius: g.fuelStations.radius } },
+        layer: 0,
+        mask: 0,
+      },
+      role: { kind: "fuelStation" },
+    });
+  }
+
+  private nextRand01(): number {
+    // LCG: deterministic per reset.
+    this.rngState = (this.rngState * 1664525 + 1013904223) >>> 0;
+    return this.rngState / 0xffffffff;
   }
 
   private cleanupDeadAliens(ctx: StepContext): void {

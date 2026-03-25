@@ -51,4 +51,22 @@ describe("SpaceFighterSession (phase 6)", () => {
     expect(persistence.loadBestScore()).toBe(200);
     expect(session.getSnapshot().highScore).toBe(200);
   });
+
+  it("ends the run when fuel is depleted", () => {
+    const persistence = createMemoryScorePersistence();
+    const lowFuel: GameDefaults = {
+      ...gameDefaults,
+      player: { ...gameDefaults.player, maxFuel: 1, fuelBurnPerSecondWhileThrusting: 9999 },
+      session: { ...gameDefaults.session, wavesToWin: 99 },
+    };
+    const session = new SpaceFighterSession(lowFuel, persistence);
+    session.startGame();
+    // Burn fuel quickly.
+    for (let i = 0; i < 10; i++) {
+      session.step(1 / 60, { thrust: true, rotateLeft: false, rotateRight: false, fire: false });
+      if (session.getSnapshot().phase === "gameOver") break;
+    }
+    expect(session.getSnapshot().phase).toBe("gameOver");
+    expect(session.getSnapshot().outcome).toBe("outOfFuel");
+  });
 });

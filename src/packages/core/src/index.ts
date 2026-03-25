@@ -53,7 +53,7 @@ export { createInitialCamera, updateCameraFollowPlayer } from "./game/camera.js"
 
 export {
   earthCenterWorld,
-  distanceToEarthCenter,
+  earthLineYWorld,
   isInAtmosphere,
   isInsideEarthSolid,
 } from "./game/earth-geometry.js";

@@ -17,7 +17,7 @@ export function createInitialCamera(g: GameDefaults): CameraState {
  * Lock the camera to the player so the ship stays at the viewport center; the world scrolls past
  * (viewport may extend outside world bounds near edges — see rendering).
  */
-export function updateCameraFollowPlayer(cam: CameraState, playerPos: Vec2, _g: GameDefaults): void {
+export function updateCameraFollowPlayer(cam: CameraState, playerPos: Vec2): void {
   cam.centerX = playerPos.x;
   cam.centerY = playerPos.y;
 }

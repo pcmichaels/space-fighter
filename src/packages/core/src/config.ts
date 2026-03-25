@@ -25,6 +25,9 @@ export interface GameDefaults {
     radius: number;
     hitPoints: number;
     fireCooldownSeconds: number;
+    /** Phase 4.2: fuel resource for thrust. */
+    maxFuel: number;
+    fuelBurnPerSecondWhileThrusting: number;
   };
   bullet: {
     speed: number;
@@ -34,14 +37,31 @@ export interface GameDefaults {
   };
   earth: {
     centerXFraction: number;
-    centerYOffsetFromBottom: number;
-    earthRadius: number;
-    atmosphereRadius: number;
+    /** Horizontal Earth "ground" line is at `world.height - lineYOffsetFromBottom`. */
+    lineYOffsetFromBottom: number;
+    /** Atmosphere is a band above the line: `lineY - atmosphereHeight .. lineY`. */
+    atmosphereHeight: number;
     /** 0–1 tangential velocity damping per second in atmosphere. */
     atmosphereDragPerSecond: number;
     /** Extra downward acceleration while in atmosphere (world +y). */
     atmosphereSinkAcceleration: number;
     maxHitPoints: number;
+    impactDamage: {
+      transport: number;
+      fighter: number;
+      bomber: number;
+      /** How much damage/crash penalty the player takes on Earth impact. */
+      player: number;
+    };
+  };
+  fuelStations: {
+    maxStations: number;
+    spawnIntervalSeconds: number;
+    radius: number;
+    /** Spawn stations in a band above Earth: `lineY - nearEarthSpawnHeight .. lineY - radius*2`. */
+    nearEarthSpawnHeight: number;
+    /** Keep stations away from extreme edges. */
+    xPadding: number;
   };
   aliens: {
     transport: {

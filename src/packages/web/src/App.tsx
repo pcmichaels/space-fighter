@@ -13,6 +13,7 @@ function outcomeLabel(outcome: GameOverOutcome | undefined): string {
   const o = outcome ?? "playerDestroyed";
   if (o === "victory") return "Victory";
   if (o === "earthDestroyed") return "Earth destroyed";
+  if (o === "outOfFuel") return "Out of fuel";
   return "Game over";
 }
 
@@ -102,9 +103,7 @@ export function App(): ReactElement {
           {phase === "menu" && (
             <div className="overlay menu-overlay" role="dialog" aria-label="Main menu">
               <p className="menu-high">Best score: {highScore}</p>
-              <p className="menu-help">
-                ← → rotate · Space thrust · Z fire · Esc pause
-              </p>
+              <p className="menu-help">← → rotate · Space thrust · Z fire · Esc pause</p>
               <button type="button" className="btn primary" onClick={startGame}>
                 Start
               </button>
