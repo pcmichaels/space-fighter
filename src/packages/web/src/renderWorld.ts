@@ -13,21 +13,50 @@ import alienMissileUrl from "../../mobile/assets/alien-missile.png";
 type SpriteState = {
   readonly img: HTMLImageElement;
   loaded: boolean;
+  failed: boolean;
 };
 
 const spriteCache = new Map<string, SpriteState>();
+const spriteDebugLogged = new Set<string>();
+const spriteFallbackDebugLogged = new Set<string>();
+const spriteDrawPathLogged = new Set<string>();
 
 function getSpriteState(url: string): SpriteState {
   const cached = spriteCache.get(url);
   if (cached) return cached;
   const img = new Image();
-  const state: SpriteState = { img, loaded: false };
+  const state: SpriteState = { img, loaded: false, failed: false };
+  img.decoding = "async";
   img.onload = () => {
     state.loaded = true;
+    if (!spriteDebugLogged.has(url)) {
+      console.info(`[sprite] loaded: ${url}`);
+      spriteDebugLogged.add(url);
+    }
+  };
+  img.onerror = () => {
+    state.failed = true;
+    console.error(`Failed to load sprite asset: ${url}`);
   };
   img.src = url;
   spriteCache.set(url, state);
   return state;
+}
+
+function isSpriteReady(state: SpriteState): boolean {
+  if (state.failed) return false;
+  if (state.loaded) return true;
+  const readyByComplete = state.img.complete && state.img.naturalWidth > 0;
+  if (readyByComplete) {
+    const url = state.img.currentSrc || state.img.src;
+    if (!spriteDebugLogged.has(url)) {
+      console.info(
+        `[sprite] ready via complete/naturalWidth: ${url} (${state.img.naturalWidth}x${state.img.naturalHeight})`,
+      );
+      spriteDebugLogged.add(url);
+    }
+  }
+  return readyByComplete;
 }
 
 /**
@@ -256,10 +285,22 @@ function drawPlayer(
   const rot = e.transform.rotation;
   const [cx, cy] = toCanvas(x, y);
   const ship = getSpriteState(playerSpaceshipUrl);
-  if (ship.loaded) {
+  if (isSpriteReady(ship)) {
+    if (!spriteDrawPathLogged.has(playerSpaceshipUrl)) {
+      console.info(`[sprite] player sprite draw path active: ${playerSpaceshipUrl}`);
+      spriteDrawPathLogged.add(playerSpaceshipUrl);
+    }
     // Sprite faces up by default; game rotation uses +x heading.
-    drawSpriteCentered(ctx, ship.img, cx, cy, 44, 44, rot + Math.PI / 2);
+    drawSpriteCenteredCropped(ctx, ship.img, cx, cy, 70, 70, rot + Math.PI / 2, 0.16);
     return;
+  }
+  if (!spriteFallbackDebugLogged.has(playerSpaceshipUrl)) {
+    console.warn(
+      `[sprite] player fallback in use: loaded=${String(ship.loaded)} complete=${String(
+        ship.img.complete,
+      )} width=${String(ship.img.naturalWidth)} failed=${String(ship.failed)} src=${ship.img.currentSrc || ship.img.src}`,
+    );
+    spriteFallbackDebugLogged.add(playerSpaceshipUrl);
   }
   const r = 18;
   const tipX = cx + Math.cos(rot) * r;
@@ -291,12 +332,24 @@ function drawAlienMissile(
 ): void {
   const [cx, cy] = toCanvas(e.transform.position.x, e.transform.position.y);
   const missile = getSpriteState(alienMissileUrl);
-  if (missile.loaded) {
+  if (isSpriteReady(missile)) {
+    if (!spriteDrawPathLogged.has(alienMissileUrl)) {
+      console.info(`[sprite] alien missile sprite draw path active: ${alienMissileUrl}`);
+      spriteDrawPathLogged.add(alienMissileUrl);
+    }
     const vx = e.velocity.linear.x;
     const vy = e.velocity.linear.y;
     const rot = Math.atan2(vy, vx) + Math.PI / 2;
-    drawSpriteCentered(ctx, missile.img, cx, cy, 22, 22, rot);
+    drawSpriteCenteredCropped(ctx, missile.img, cx, cy, 34, 34, rot, 0.24);
     return;
+  }
+  if (!spriteFallbackDebugLogged.has(alienMissileUrl)) {
+    console.warn(
+      `[sprite] alienMissile fallback in use: loaded=${String(missile.loaded)} complete=${String(
+        missile.img.complete,
+      )} width=${String(missile.img.naturalWidth)} failed=${String(missile.failed)} src=${missile.img.currentSrc || missile.img.src}`,
+    );
+    spriteFallbackDebugLogged.add(alienMissileUrl);
   }
   drawDot(ctx, e.transform.position.x, e.transform.position.y, 5, "#ff9966", toCanvas);
 }
@@ -314,6 +367,34 @@ function drawSpriteCentered(
   ctx.translate(cx, cy);
   ctx.rotate(rotation);
   ctx.drawImage(img, -width / 2, -height / 2, width, height);
+  ctx.restore();
+}
+
+function drawSpriteCenteredCropped(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  cx: number,
+  cy: number,
+  width: number,
+  height: number,
+  rotation: number,
+  cropFractionPerSide: number,
+): void {
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  if (iw <= 0 || ih <= 0) {
+    drawSpriteCentered(ctx, img, cx, cy, width, height, rotation);
+    return;
+  }
+  const frac = Math.min(Math.max(cropFractionPerSide, 0), 0.45);
+  const sx = iw * frac;
+  const sy = ih * frac;
+  const sw = iw * (1 - frac * 2);
+  const sh = ih * (1 - frac * 2);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rotation);
+  ctx.drawImage(img, sx, sy, sw, sh, -width / 2, -height / 2, width, height);
   ctx.restore();
 }
 

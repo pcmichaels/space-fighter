@@ -71,6 +71,7 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [x] 4.2.7 - Add **Earth buildings** anchored to the Earth line (spawn/layout rules and collision representation).
 - [x] 4.2.8 - Implement building damage/destruction from alien ordnance impacts; derive Earth health from remaining buildings (or building HP).
 - [x] 4.2.9 - Implement **proximity gravity** toward Earth: strength increases as ships get closer (player + aliens); harder to escape near Earth unless thrust/fuel overcome it; tunable falloff and max acceleration in config.
+- [ ] 4.2.10 - Add **space fuel pickups** (spawn away from Earth as configured) and mark them destructible on projectile impact.
 
 ---
 
@@ -92,6 +93,7 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [x] 5.1.8 - Ensure alien missile collision with the player triggers the "ship hit by missile" loss path (loss rules in Phase 6).
 - [x] 5.1.9 - Introduce **difficulty levels** (Easy → higher): tune alien speed and aggressiveness via configurable parameters.
 - [ ] 5.1.10 - **Alien firing discipline:** only launch ordnance when targeting **player** or **Earth** (line/buildings); no preemptive fire without a valid target and firing solution.
+- [ ] 5.1.11 - Add **player engagement range** gating: aliens fire at player only when the player is inside configured range (per type/difficulty).
 
 ---
 
@@ -111,6 +113,8 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [x] 6.1.6 - Add lose condition: **ship is hit by an enemy missile**.
 - [x] 6.1.7 - Define lose/win precedence if both could occur in the same simulation step (document the rule).
 - [x] 6.2.1 - Update scoring to: **+1 per alien destroyed**, **-1 per Earth building destroyed** (remove/replace wave bonus rules if they conflict with the spec).
+- [ ] 6.3.1 - Add **limited player ammo** economy (consume ammo on fire; disallow firing at zero ammo except optional dry-fire feedback).
+- [ ] 6.3.2 - Add **loot drop system** on alien destruction with chance for fuel, ammo, or both; tune probability/amount in config.
 
 ---
 
@@ -132,6 +136,7 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [x] 7.1.8 - Add **corner radar/minimap**: small overlay showing player, Earth, and alien ships in relative world position (radar-style presentation).
 - [x] 7.1.9 - **Web default keys:** Left/Right/Up arrows + **Space** to fire (Esc pause); update keyboard handlers and any on-screen help text to match the spec.
 - [ ] 7.1.10 - **Hull damage dots:** when player or alien ships are damaged but not destroyed, draw **black dots** on the hull (scaled to damage); wire to HP or hit state from the simulation snapshot.
+- [ ] 7.1.11 - Add HUD indicators for **ammo** and in-world visuals for salvage drops/fuel pickups (including destroyed pickup feedback).
 
 ---
 
@@ -152,6 +157,7 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [x] 8.1.7 - Add **radar/minimap** in a corner with parity to web (layout scales for phone/tablet).
 - [x] 8.1.8 - Add a **small on-screen control panel** (rotate left/right, thrust, fire, pause) with compact layout that does not dominate the viewport.
 - [ ] 8.1.9 - **Hull damage dots** parity with web (player + alien ships).
+- [ ] 8.1.10 - Add mobile parity for ammo HUD and salvage/fuel pickup feedback.
 
 ---
 
@@ -171,6 +177,7 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [x] 9.1.6 - Add tests for building damage model, scoring (+1 alien, -1 building), and difficulty scaling effects on alien behavior.
 - [x] 9.1.7 - Add unit tests for proximity gravity (stronger near Earth, applied to player and alien motion).
 - [x] 9.1.8 - Tests for alien firing only toward player or Earth (no preemptive launch); optional assertions on AI target selection.
+- [ ] 9.1.9 - Add tests for engagement-range firing, ammo depletion/reload via drops, drop probabilities, and destructible fuel pickups.
 
 ---
 

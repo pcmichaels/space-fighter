@@ -82,6 +82,12 @@ The following items are **requested** product behavior. They are not necessarily
 
 14. **Alien firing discipline** — Alien craft **only fire at the player ship or at Earth** (including the Earth line, atmosphere, or **buildings** on Earth as valid “Earth” targets). They **do not fire preemptively**: no shooting into empty space, suppressive fire without a player/Earth solution, or firing on a cadence unrelated to having a valid target toward one of those two. (Implementation: gate missile/bomb launch on acquired target + firing solution.)
 
+15. **Alien engagement range for player fire** — Alien ships start firing at the **player ship** when the player enters a configured **engagement range**. Outside that range, they do not shoot at the player unless they are targeting Earth. This range can vary by alien type and difficulty.
+
+16. **Limited player ammunition and salvage drops** — The player has a **limited ammo** reserve for fired shots. When alien ships are destroyed, there is a **chance** they drop loot containing **fuel**, **ammunition**, or **both**. Drop chance and amounts are tunable per alien type/difficulty.
+
+17. **Fuel pickups in space are destructible** — Fuel can appear in space (not only near Earth). These fuel objects are **destructible**: if fired on (by player or alien ordnance), they are destroyed and cannot be collected.
+
 ## Architecture
 
 ### Client applications
