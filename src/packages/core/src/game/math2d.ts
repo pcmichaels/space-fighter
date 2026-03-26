@@ -14,6 +14,15 @@ export function normalizeOrZero(v: Vec2): Vec2 {
   return { x: v.x / len, y: v.y / len };
 }
 
+/** Blend two directions by weight `t` in [0,1] (toward `b` as t→1); result is normalized. */
+export function mixDirection(a: Vec2, b: Vec2, t: number): Vec2 {
+  const u = Math.max(0, Math.min(1, t));
+  return normalizeOrZero({
+    x: a.x * (1 - u) + b.x * u,
+    y: a.y * (1 - u) + b.y * u,
+  });
+}
+
 /** Unit direction from rotation (radians); +y is down. */
 export function headingFromRotation(rotation: number): Vec2 {
   return { x: Math.cos(rotation), y: Math.sin(rotation) };

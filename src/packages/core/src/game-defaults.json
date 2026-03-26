@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 7,
   "simulation": {
     "fixedTimestepSeconds": 0.016666666666666666,
     "maxSubstepsPerFrame": 8
@@ -34,12 +34,24 @@
     "atmosphereHeight": 260,
     "atmosphereDragPerSecond": 0.42,
     "atmosphereSinkAcceleration": 220,
-    "maxHitPoints": 100,
+    "buildings": {
+      "count": 10,
+      "halfWidth": 40,
+      "halfHeight": 55,
+      "hitPointsEach": 10,
+      "edgePadding": 120
+    },
     "impactDamage": {
       "transport": 18,
       "fighter": 6,
       "bomber": 12,
       "player": 999
+    },
+    "proximityGravity": {
+      "maxAcceleration": 140,
+      "strengthAtReference": 52,
+      "referenceDistanceWorld": 2000,
+      "softeningWorld": 200
     }
   },
   "fuelStations": {
@@ -48,6 +60,31 @@
     "radius": 18,
     "nearEarthSpawnHeight": 600,
     "xPadding": 200
+  },
+  "alienCombat": {
+    "missileTargetEarthWeight": 0.58,
+    "fighterSteerTowardEarthWeight": 0.45,
+    "transportSteerTowardEarthWeight": 0.88
+  },
+  "difficulty": {
+    "defaultPreset": "normal",
+    "presets": {
+      "easy": {
+        "speedMultiplier": 0.72,
+        "aggressionMultiplier": 0.62,
+        "fighterMissileEngagementRangeWorldUnits": 1500
+      },
+      "normal": {
+        "speedMultiplier": 1,
+        "aggressionMultiplier": 1,
+        "fighterMissileEngagementRangeWorldUnits": 2200
+      },
+      "hard": {
+        "speedMultiplier": 1.28,
+        "aggressionMultiplier": 1.38,
+        "fighterMissileEngagementRangeWorldUnits": 2850
+      }
+    }
   },
   "aliens": {
     "transport": {
@@ -63,10 +100,12 @@
       "orbitRadius": 120,
       "missileSpeed": 320,
       "missileDamage": 1,
+      "missileDamageToEarth": 1,
       "missileLifetimeSeconds": 3.5,
       "missileRadius": 6,
       "missileCooldownSeconds": 0.55,
-      "maxSimultaneousMissiles": 3
+      "maxSimultaneousMissiles": 3,
+      "missileEngagementRangeWorldUnits": 2200
     },
     "bomber": {
       "radius": 20,
@@ -79,6 +118,7 @@
       "bombCooldownSeconds": 1.6,
       "missileSpeed": 300,
       "missileDamage": 1,
+      "missileDamageToEarth": 1,
       "missileLifetimeSeconds": 3,
       "missileRadius": 6,
       "missileCooldownSeconds": 1.5,
@@ -94,8 +134,8 @@
   },
   "session": {
     "wavesToWin": 5,
-    "pointsPerKill": 10,
-    "waveBonusPerWave": 50
+    "pointsPerKill": 1,
+    "scoreEarthBuildingDestroyed": -1
   },
   "persistence": {
     "highScoreStorageKey": "space-fighter-high-score-v1"

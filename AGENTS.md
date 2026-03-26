@@ -208,3 +208,32 @@ Customize this section with your project description, technology stack, and arch
 - Do not implement until the user explicitly instructs you to do so
 - New features MUST be added AFTER the last implemented feature in TODO.md
 - Consider using feature flags for safe deployment where appropriate
+
+## Cross-Project Merged Instructions
+
+### Build and Script Reliability
+- When a project provides `docs/build.md`, all build/run/deploy/script operations MUST follow it.
+- Use an iterative build loop: run, inspect failures, fix, and rerun until success or explicit blocker escalation.
+- Scripts in `utils/` SHOULD be idempotent and safe to re-run.
+- Scripts SHOULD restore the original working directory on exit when they change location.
+- Infrastructure scripts SHOULD prefer import/attach/reconcile over destructive recreate when resources already exist.
+
+### Repository and Workspace Layout Variants
+- If a project is Node/JavaScript/TypeScript-first, it MAY require all npm/tooling artifacts under `src/`.
+- If a project defines strict root rules, follow that project's root policy exactly.
+- Keep tests in the project's defined test location (`tests/` or `test/`) and do not split test locations unless explicitly documented.
+
+### Documentation Synchronization
+- Keep documentation synchronized with implementation status after meaningful changes.
+- If `docs/usecases.md` exists, update and review it when features or manual user paths change.
+- Keep TODO tracking accurate and in order; mark completed items explicitly.
+- If a project defines TODO synchronization checks/hooks, satisfy them before commit.
+
+### Bug Ticket Handling (Extended)
+- Prefer `docs/bugs/` for active bug tickets and `docs/bugs/fixed/` for resolved tickets.
+- Use the bug filename pattern required by the project (named, 3-digit, or 4-digit prefixes); if unspecified, choose one and apply consistently.
+- Update bug tickets on every investigation/fix iteration.
+- Move bug tickets to `fixed/` only after project-owner or user confirmation, unless project rules explicitly allow automatic completion movement.
+
+### Agent Runtime Documentation
+- If a project uses concrete runtime agents, document agent types, capabilities, configuration locations, run commands, integration points, and troubleshooting practices.

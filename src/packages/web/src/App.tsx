@@ -1,6 +1,7 @@
 import {
   createWebLocalStorageScorePersistence,
   gameDefaults,
+  type DifficultyPresetId,
   type GameOverOutcome,
   type SessionPhase,
   SpaceFighterSession,
@@ -14,6 +15,7 @@ function outcomeLabel(outcome: GameOverOutcome | undefined): string {
   if (o === "victory") return "Victory";
   if (o === "earthDestroyed") return "Earth destroyed";
   if (o === "outOfFuel") return "Out of fuel";
+  if (o === "playerHitByMissile") return "Ship destroyed by missile";
   return "Game over";
 }
 
@@ -23,6 +25,9 @@ export function App(): ReactElement {
     [],
   );
   const [session] = useState(() => new SpaceFighterSession(gameDefaults, persistence));
+  const [difficulty, setDifficulty] = useState<DifficultyPresetId>(
+    () => gameDefaults.difficulty.defaultPreset,
+  );
   const [phase, setPhase] = useState<SessionPhase>(() => session.getSnapshot().phase);
   const inputRef = useKeyboardInput();
 
@@ -51,7 +56,7 @@ export function App(): ReactElement {
   }, [session]);
 
   const startGame = (): void => {
-    session.startGame();
+    session.startGame({ difficulty });
     setPhase(session.getSnapshot().phase);
   };
 
@@ -103,7 +108,20 @@ export function App(): ReactElement {
           {phase === "menu" && (
             <div className="overlay menu-overlay" role="dialog" aria-label="Main menu">
               <p className="menu-high">Best score: {highScore}</p>
-              <p className="menu-help">← → rotate · Space thrust · Z fire · Esc pause</p>
+              <p className="menu-help">← → rotate · ↑ thrust · Space fire · Esc pause</p>
+              <label className="menu-difficulty">
+                Difficulty{" "}
+                <select
+                  value={difficulty}
+                  onChange={(e) => {
+                    setDifficulty(e.target.value as DifficultyPresetId);
+                  }}
+                >
+                  <option value="easy">Easy</option>
+                  <option value="normal">Normal</option>
+                  <option value="hard">Hard</option>
+                </select>
+              </label>
               <button type="button" className="btn primary" onClick={startGame}>
                 Start
               </button>

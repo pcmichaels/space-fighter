@@ -52,7 +52,7 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 
 ## Phase 4: Viewport, camera, Earth, and atmosphere
 
-**Objective:** **Viewport** shows a subset of the world; model **Earth** (as a flat crashable line) and **atmosphere**; add **fuel** + **fuel stations** near Earth; ensure collisions and boundaries match the spec.
+**Objective:** **Viewport** shows a subset of the world; model **Earth** (as a flat crashable line) and **atmosphere**; add **fuel** + **fuel stations** near Earth; add **proximity gravity** toward Earth; ensure collisions and boundaries match the spec.
 
 **Dependencies:** Phases 2–3.
 
@@ -68,8 +68,9 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [x] 4.2.4 - Define behavior for **fuel depleted** (mark "out of fuel" state and trigger lose in Phase 6 rules).
 - [x] 4.2.5 - Implement **fuel station spawning** in a near-Earth zone with **random positions**.
 - [x] 4.2.6 - Implement fuel station interaction (refuel on contact/overlap) and render/refill behavior for both world updates and HUD.
-- [ ] 4.2.7 - Add **Earth buildings** anchored to the Earth line (spawn/layout rules and collision representation).
-- [ ] 4.2.8 - Implement building damage/destruction from alien ordnance impacts; derive Earth health from remaining buildings (or building HP).
+- [x] 4.2.7 - Add **Earth buildings** anchored to the Earth line (spawn/layout rules and collision representation).
+- [x] 4.2.8 - Implement building damage/destruction from alien ordnance impacts; derive Earth health from remaining buildings (or building HP).
+- [x] 4.2.9 - Implement **proximity gravity** toward Earth: strength increases as ships get closer (player + aliens); harder to escape near Earth unless thrust/fuel overcome it; tunable falloff and max acceleration in config.
 
 ---
 
@@ -86,10 +87,11 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [x] 5.1.3 - Bomber: bomb drops toward Earth, separate missile limit of one at a time.
 - [x] 5.1.4 - Waves/spawning rules and alien–player projectile hit resolution (damage/kill).
 - [x] 5.1.5 - Earth damage from bombs (integrate with win/lose design in Phase 6).
-- [ ] 5.1.6 - Adjust alien initial intent so aliens **try to attack Earth** from the start (spawning and AI targeting defaults).
-- [ ] 5.1.7 - Implement missile ordnance collision with the **flat Earth line** so each missile that lands on Earth reduces **Earth HP/health**.
-- [ ] 5.1.8 - Ensure alien missile collision with the player triggers the "ship hit by missile" loss path (loss rules in Phase 6).
-- [ ] 5.1.9 - Introduce **difficulty levels** (Easy → higher): tune alien speed and aggressiveness via configurable parameters.
+- [x] 5.1.6 - Adjust alien initial intent so aliens **try to attack Earth** from the start (spawning and AI targeting defaults).
+- [x] 5.1.7 - Implement missile ordnance collision with the **flat Earth line** so each missile that lands on Earth reduces **Earth HP/health**.
+- [x] 5.1.8 - Ensure alien missile collision with the player triggers the "ship hit by missile" loss path (loss rules in Phase 6).
+- [x] 5.1.9 - Introduce **difficulty levels** (Easy → higher): tune alien speed and aggressiveness via configurable parameters.
+- [ ] 5.1.10 - **Alien firing discipline:** only launch ordnance when targeting **player** or **Earth** (line/buildings); no preemptive fire without a valid target and firing solution.
 
 ---
 
@@ -105,10 +107,10 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [x] 6.1.2 - Session state machine: menu / playing / paused / game over; restart without reload.
 - [x] 6.1.3 - Scoring rules (points per kill, bonuses) and display hooks for UI.
 - [x] 6.1.4 - Persist high scores locally (e.g. `localStorage` on web, AsyncStorage on native); cloud sync out of scope unless added later.
-- [ ] 6.1.5 - Add lose condition: **ship runs out of fuel**.
-- [ ] 6.1.6 - Add lose condition: **ship is hit by an enemy missile**.
-- [ ] 6.1.7 - Define lose/win precedence if both could occur in the same simulation step (document the rule).
-- [ ] 6.2.1 - Update scoring to: **+1 per alien destroyed**, **-1 per Earth building destroyed** (remove/replace wave bonus rules if they conflict with the spec).
+- [x] 6.1.5 - Add lose condition: **ship runs out of fuel**.
+- [x] 6.1.6 - Add lose condition: **ship is hit by an enemy missile**.
+- [x] 6.1.7 - Define lose/win precedence if both could occur in the same simulation step (document the rule).
+- [x] 6.2.1 - Update scoring to: **+1 per alien destroyed**, **-1 per Earth building destroyed** (remove/replace wave bonus rules if they conflict with the spec).
 
 ---
 
@@ -124,26 +126,32 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 - [x] 7.1.2 - Render playspace, ship, Earth/atmosphere, aliens, and projectiles per simulation state.
 - [x] 7.1.3 - Keyboard input mapping to intents; optional fullscreen and resize handling.
 - [x] 7.1.4 - UI screens: start, HUD (score/lives/wave), pause, game over; match Phase 6 flows.
-- [ ] 7.1.5 - Add HUD elements for **fuel** (current fuel amount/indicator) and fuel station feedback.
-- [ ] 7.1.6 - Render **Earth buildings** and add HUD feedback for building damage / remaining buildings (Earth health).
-- [ ] 7.1.7 - Add difficulty selection UI (at least Easy + one higher level) on menu/start screen.
+- [x] 7.1.5 - Add HUD elements for **fuel** (current fuel amount/indicator) and fuel station feedback.
+- [x] 7.1.6 - Render **Earth buildings** and add HUD feedback for building damage / remaining buildings (Earth health).
+- [x] 7.1.7 - Add difficulty selection UI (at least Easy + one higher level) on menu/start screen.
+- [x] 7.1.8 - Add **corner radar/minimap**: small overlay showing player, Earth, and alien ships in relative world position (radar-style presentation).
+- [x] 7.1.9 - **Web default keys:** Left/Right/Up arrows + **Space** to fire (Esc pause); update keyboard handlers and any on-screen help text to match the spec.
+- [ ] 7.1.10 - **Hull damage dots:** when player or alien ships are damaged but not destroyed, draw **black dots** on the hull (scaled to damage); wire to HP or hit state from the simulation snapshot.
 
 ---
 
 ## Phase 8: React Native client (tablet/phone)
 
-**Objective:** Mobile shell with **touch-appropriate controls** (virtual stick or on-screen buttons) driving the same shared input abstraction.
+**Objective:** Mobile shell with **touch-appropriate controls** via a **small on-screen control panel** (and optional gestures later) driving the same shared input abstraction.
 
 **Dependencies:** Phase 7 or parallel after Phase 6 (shared API stable).
 
 **Effort estimate:** L.
 
-- [ ] 8.1.1 - Bootstrap React Native app; integrate shared game package.
-- [ ] 8.1.2 - Touch control layout that maps to thrust/rotate/fire; test on tablet and phone form factors.
-- [ ] 8.1.3 - Performance tuning for target devices; asset loading paths per platform.
-- [ ] 8.1.4 - Parity with web for core gameplay (start, pause, game over, scoring).
-- [ ] 8.1.5 - Add mobile HUD fuel display + fuel station UX parity with web.
-- [ ] 8.1.6 - Add mobile UI for difficulty selection and building/Earth-health feedback parity with web.
+- [x] 8.1.1 - Bootstrap React Native app; integrate shared game package.
+- [x] 8.1.2 - Touch control layout that maps to thrust/rotate/fire; test on tablet and phone form factors.
+- [x] 8.1.3 - Performance tuning for target devices; asset loading paths per platform.
+- [x] 8.1.4 - Parity with web for core gameplay (start, pause, game over, scoring).
+- [x] 8.1.5 - Add mobile HUD fuel display + fuel station UX parity with web.
+- [x] 8.1.6 - Add mobile UI for difficulty selection and building/Earth-health feedback parity with web.
+- [x] 8.1.7 - Add **radar/minimap** in a corner with parity to web (layout scales for phone/tablet).
+- [x] 8.1.8 - Add a **small on-screen control panel** (rotate left/right, thrust, fire, pause) with compact layout that does not dominate the viewport.
+- [ ] 8.1.9 - **Hull damage dots** parity with web (player + alien ships).
 
 ---
 
@@ -155,12 +163,14 @@ Numbered tasks follow the spec in [spec.md](spec.md). Effort: **S** small, **M**
 
 **Effort estimate:** M (ongoing).
 
-- [ ] 9.1.1 - Unit tests: physics step, collisions, missile caps, atmosphere rule, scoring.
-- [ ] 9.1.2 - Web integration or E2E for critical flows (start game, play, game over, restart).
-- [ ] 9.1.3 - CI pipeline: lint, test, build on change (tooling choice in Phase 1).
+- [x] 9.1.1 - Unit tests: physics step, collisions, missile caps, atmosphere rule, scoring.
+- [x] 9.1.2 - Web integration or E2E for critical flows (start game, play, game over, restart).
+- [x] 9.1.3 - CI pipeline: lint, test, build on change (tooling choice in Phase 1).
 - [x] 9.1.4 - Add regression tests for input rotation direction and camera centering (bugs 0001 and 0004).
-- [ ] 9.1.5 - Add unit/integration tests for fuel consumption/refueling, fuel depletion lose state, missile->Earth damage, and missile->player lose state.
-- [ ] 9.1.6 - Add tests for building damage model, scoring (+1 alien, -1 building), and difficulty scaling effects on alien behavior.
+- [x] 9.1.5 - Add unit/integration tests for fuel consumption/refueling, fuel depletion lose state, missile->Earth damage, and missile->player lose state.
+- [x] 9.1.6 - Add tests for building damage model, scoring (+1 alien, -1 building), and difficulty scaling effects on alien behavior.
+- [x] 9.1.7 - Add unit tests for proximity gravity (stronger near Earth, applied to player and alien motion).
+- [x] 9.1.8 - Tests for alien firing only toward player or Earth (no preemptive launch); optional assertions on AI target selection.
 
 ---
 

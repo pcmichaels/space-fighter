@@ -12,13 +12,15 @@
     "build:core": "npm run build -w @space-fighter/core",
     "build:web": "npm run build -w @space-fighter/web",
     "dev:web": "npm run build:core && npm run dev -w @space-fighter/web",
+    "dev:mobile": "npm run build:core && npm run start -w @space-fighter/mobile",
     "clean": "npm run clean --workspaces --if-present",
     "lint": "eslint --config eslint.config.js .",
     "format": "prettier --write . \"../README.md\" \"../AGENTS.md\" \"../docs\" \"../data\"",
     "format:check": "prettier --check . \"../README.md\" \"../AGENTS.md\" \"../docs\" \"../data\"",
     "pretest": "npm run build:core",
     "test": "vitest run --config vitest.config.ts",
-    "test:watch": "vitest --config vitest.config.ts"
+    "test:watch": "vitest --config vitest.config.ts",
+    "test:e2e": "npm run build:web && npm run test:e2e -w @space-fighter/web"
   },
   "devDependencies": {
     "@space-fighter/core": "*",

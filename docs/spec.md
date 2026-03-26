@@ -9,7 +9,7 @@ Space Fighter is a defender-style action game in which the player pilots a trian
 ### Platforms
 
 - **Web**: playable in a modern browser as a web application.
-- **Tablet and phone**: dedicated mobile clients with touch-appropriate controls (see below).
+- **Tablet and phone**: dedicated mobile clients with a **small on-screen control panel** for touch input (see **Player ship and controls**).
 
 ### Player ship and controls
 
@@ -20,7 +20,8 @@ The protagonist is a triangle-shaped ship, similar in spirit to classic defender
 - **Rotate left**: turns the ship counter-clockwise.
 - **Fire**: emits a bullet.
 
-**Web (default keyboard):** Left / Right arrow — rotate; **Space** — thrust; **Z** — fire; **Esc** — pause or resume when paused.
+- **Web (default keyboard):** **Left arrow** / **Right arrow** — rotate left / rotate right; **Up arrow** — thrust; **Space** — fire; **Esc** — pause or resume when paused.
+- **Mobile (default touch):** A **small panel** on the screen provides touch targets for the same four actions (rotate left, rotate right, thrust, fire) plus pause as needed; it should stay compact and avoid obscuring the main playspace more than necessary.
 
 ### Physics and environment
 
@@ -36,7 +37,7 @@ The protagonist is a triangle-shaped ship, similar in spirit to classic defender
 
 ### Game objective (high level)
 
-Aliens attack Earth; the player destroys or repels them while managing movement, atmosphere hazards, and enemy fire. **Implemented (shared core):** win when `session.wavesToWin` waves have been spawned and no transport/fighter/bomber entities remain; lose when the player is destroyed or Earth HP reaches zero. Scoring uses `session.pointsPerKill` and `session.waveBonusPerWave` (see `game-defaults.json`).
+Aliens attack Earth; the player destroys or repels them while managing movement, atmosphere hazards, and enemy fire. **Implemented (shared core):** win when `session.wavesToWin` waves have been spawned and no transport/fighter/bomber entities remain; lose when the player is destroyed or Earth HP reaches zero. Scoring: **`session.pointsPerKill`** per alien destroyed (default **+1**), **`session.scoreEarthBuildingDestroyed`** per Earth building destroyed (default **-1**); no per-wave score bonus (see `game-defaults.json`).
 
 ## Feature requests
 
@@ -59,6 +60,8 @@ The following items are **requested** product behavior. They are not necessarily
 
    Win conditions remain as in the rest of the spec (e.g. waves cleared); if both win and lose are possible in the same frame, define precedence in implementation (typically lose first).
 
+   **Implemented precedence (`SpaceFighterSession` after each step):** (1) player destroyed — if the fatal hit was from an `alienMissile`, outcome **`playerHitByMissile`**; otherwise **`playerDestroyed`** (e.g. Earth crash, bomb); (2) **`earthDestroyed`**; (3) **`victory`** when win conditions are met; (4) **`outOfFuel`** when fuel is depleted and the run has not already ended. So ship destruction and Earth loss beat a would-be victory on the same step; **victory beats out-of-fuel** when both would apply (e.g. mission complete with an empty tank).
+
 7. **Levels / difficulty** — Introduce difficulty levels (at minimum **Easy** and one or more **higher** levels). On **Easy**, aliens are **slower** and **less aggressive**; at higher levels, aliens become **faster** and **more aggressive** (e.g. higher turn rate, pursuit strength, firing rates, tighter formations, shorter reaction times—exact parameters are implementation tunables).
 
 8. **Buildings on Earth line** — In addition to Earth being a flat line, add **buildings** attached to the Earth line. **Damage to buildings** represents **damage to Earth**: Earth health is effectively derived from the number/health of buildings remaining. Missiles/bombs impacting Earth should primarily damage/destroy buildings.
@@ -68,6 +71,16 @@ The following items are **requested** product behavior. They are not necessarily
    - **-1** score for each **Earth building destroyed**
 
    If score would go negative, allow it to go negative unless a later rule clamps it (not required by this request).
+
+10. **Proximity gravity (Earth)** — As ships (player and aliens) get **closer to Earth**, **gravity** increasingly affects them: acceleration **toward Earth** grows stronger near the surface (or along the Earth line), so it becomes **harder to pull away** or maintain altitude unless the player applies enough thrust (and has fuel). **Implemented:** `earth.proximityGravity` in `game-defaults.json` — acceleration toward `earthCenterWorld`, inverse-square falloff with softening, capped by `maxAcceleration`; applied each tick to the player (before atmosphere drag) and to alien velocities. Optional UI feedback remains polish.
+
+11. **Radar / minimap** — A **small map** in a **screen corner** (radar-style) shows the **player ship**, **Earth**, and **alien ships** in **relative position** to each other (world positions projected into the minimap). It is a situational awareness aid, not a second full-resolution view: scale, padding, and which entities to include (e.g. missiles optional) are implementation details; styling may evoke a radar (e.g. dark panel, sweep optional).
+
+12. **Default controls (web + mobile)** — **Web:** **Left**, **Right**, and **Up** arrow keys plus **Space** to fire (and **Esc** for pause), as specified under **Player ship and controls**. **Mobile:** a **small on-screen control panel** for touch, as specified there. Implementation should replace any prior default bindings (e.g. Space for thrust, **Z** for fire) where they still exist in code.
+
+13. **Hull damage visualization** — When a **ship** (player or alien) is **hit but not destroyed**, its graphics show **black dots** on the hull to denote damage. Dot count or density should reflect how hurt the ship is (e.g. scaled by missing HP or hit count); exact placement may be procedural. Destroyed ships use normal destruction visuals instead of dots.
+
+14. **Alien firing discipline** — Alien craft **only fire at the player ship or at Earth** (including the Earth line, atmosphere, or **buildings** on Earth as valid “Earth” targets). They **do not fire preemptively**: no shooting into empty space, suppressive fire without a player/Earth solution, or firing on a cadence unrelated to having a valid target toward one of those two. (Implementation: gate missile/bomb launch on acquired target + firing solution.)
 
 ## Architecture
 
@@ -85,16 +98,16 @@ The following items are **requested** product behavior. They are not necessarily
 
 - **World space** uses a top-left origin with +x right, +y down; full playspace size comes from `data/game-defaults.json` (`world.width` / `world.height`). A **viewport** (default size in `viewport.widthWorldUnits` / `heightWorldUnits`) describes the visible region in world units for camera and rendering math; conversion to pixel space is platform-specific.
 - **Time**: semi-fixed timestep via `FixedStepper` (target step and max substeps from config). Each fixed substep runs phases in order: optional **`beforePhysics`** → integrate linear/angular velocity and clamp to world bounds → optional `afterPhysics` → pairwise collision detection (sorted entity ids) with `onCollision` hooks → optional `afterCollision` → optional `onAI`.
-- **Entities**: `SimulationWorld` stores entities with `Transform2D`, `Velocity2D`, optional `CollisionBody`, and optional **`role`** (player, bullets, aliens, missiles, bombs, Earth static).
+- **Entities**: `SimulationWorld` stores entities with `Transform2D`, `Velocity2D`, optional `CollisionBody`, and optional **`role`** (player, bullets, aliens, missiles, bombs, fuel stations, **Earth buildings**).
 - **Collision layers** (bitmasks): Player, PlayerBullet, Alien, AlienMissile, Bomb, Earth—pair interaction uses bitwise layer/mask tests before narrow-phase overlap.
-- **`SpaceFighterGame`**: high-level loop for Phases 3–6—`InputIntent` (no DOM), player thrust/rotation/drift, bullets with cooldown, camera following the player, Earth disk + atmosphere band, transports/fighters/bombers, waves (capped by `session.wavesToWin`), missile caps, bomb damage to Earth HP, projectile hit resolution, scoring from session tunables. Tunables live in `game-defaults.json` (`schemaVersion` 3).
+- **`SpaceFighterGame`**: high-level loop for Phases 3–6—`InputIntent` (no DOM), player thrust/rotation/drift, **proximity gravity** toward Earth, bullets with cooldown, camera following the player, **flat Earth line** + atmosphere band + **buildings** along the line (Earth HP = sum of building HP), transports/fighters/bombers, waves (capped by `session.wavesToWin`), missile caps, ordnance and alien crashes damage buildings at impact x, projectile hit resolution, scoring from session tunables (`pointsPerKill`, `scoreEarthBuildingDestroyed`). Tunables live in `game-defaults.json` (`schemaVersion` 7).
 - **`SpaceFighterSession`**: menu / playing / paused / game over; wraps `SpaceFighterGame` and evaluates win/lose after each step; updates best score via `ScorePersistence` (memory or `localStorage` adapter).
 
 ### Web client (implemented in `@space-fighter/web`, Phase 7)
 
 - **React + Vite** shell; **Canvas 2D** draws the world from `session.game.world` entities plus `SpaceFighterSnapshot` (camera, Earth HP, etc.).
 - **Loop**: `requestAnimationFrame` passes wall-clock frame delta to `SpaceFighterSession.step` (the core `Simulation` still applies its semi-fixed substeps internally).
-- **Input**: keyboard → `InputIntent` (Left/Right arrow rotate, Space thrust, Z fire, Escape to pause or resume when paused).
+- **Input**: keyboard → `InputIntent` (**Left/Right** arrow rotate, **Up** arrow thrust, **Space** fire, **Escape** to pause or resume when paused).
 - **UI**: HUD (score, player HP, wave index, Earth HP); overlays for menu (best score), pause, and game over (outcome + play again / menu); optional **fullscreen**; canvas size tracks its container via **ResizeObserver** (and device pixel ratio for sharp drawing).
 
 ### Atmosphere boundary — visual feedback (Phase 4.1.4)

@@ -88,20 +88,124 @@ body {
   left: 0;
   right: 0;
   padding: 0.5rem 0.75rem;
-  background: linear-gradient(to bottom, rgba(0, 8, 20, 0.75), transparent);
+  padding-bottom: 0.35rem;
+  background: linear-gradient(to bottom, rgba(0, 8, 20, 0.82), rgba(0, 8, 20, 0.35));
   pointer-events: none;
   font-size: 0.9rem;
+  z-index: 2;
+  transition: background 0.2s ease;
+}
+
+.hud--low-fuel {
+  background: linear-gradient(to bottom, rgba(60, 20, 12, 0.88), rgba(40, 12, 8, 0.4));
+}
+
+.hud--empty-fuel {
+  background: linear-gradient(to bottom, rgba(80, 24, 16, 0.92), rgba(50, 14, 10, 0.45));
 }
 
 .hud-row {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem 1.5rem;
+  align-items: center;
+}
+
+.hud-row--main {
+  margin-bottom: 0.35rem;
+}
+
+.hud-row--status {
+  gap: 1rem 1.75rem;
 }
 
 .hud-row strong {
   color: #fde68a;
   font-variant-numeric: tabular-nums;
+}
+
+.hud-fuel-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.65rem;
+  min-width: min(100%, 220px);
+}
+
+.hud-fuel-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(186, 230, 253, 0.85);
+}
+
+.hud-fuel-numbers {
+  font-variant-numeric: tabular-nums;
+  color: #fde68a;
+  min-width: 4.5rem;
+}
+
+.fuel-bar {
+  flex: 1;
+  min-width: 96px;
+  max-width: 200px;
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(15, 30, 50, 0.95);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  overflow: hidden;
+}
+
+.fuel-bar-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #22d3ee, #38bdf8);
+  transition: width 0.08s linear, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fuel-bar-fill--low {
+  background: linear-gradient(90deg, #f97316, #fb923c);
+  box-shadow: 0 0 10px rgba(251, 146, 60, 0.45);
+}
+
+.fuel-bar-fill--empty {
+  width: 0 !important;
+  background: #475569;
+}
+
+.fuel-bar-fill--refueled {
+  filter: brightness(1.25);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.65);
+}
+
+.hud-fuel-hint {
+  margin: 0.35rem 0 0;
+  max-width: 36rem;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: rgba(253, 224, 171, 0.92);
+}
+
+.hud-fuel-hint[hidden] {
+  display: none;
+}
+
+.hud-earth,
+.hud-buildings {
+  white-space: nowrap;
+}
+
+.game-radar {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 152px;
+  height: 108px;
+  pointer-events: none;
+  z-index: 1;
+  border-radius: 6px;
+  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.55);
 }
 
 .overlay {
@@ -136,6 +240,23 @@ body {
   font-size: 0.85rem;
   line-height: 1.45;
   color: rgba(200, 220, 255, 0.75);
+}
+
+.menu-difficulty {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  color: rgba(200, 220, 255, 0.9);
+}
+
+.menu-difficulty select {
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid rgba(120, 180, 255, 0.4);
+  background: rgba(15, 30, 55, 0.9);
+  color: #e0f2fe;
+  font-size: 0.95rem;
 }
 
 .overlay-actions {

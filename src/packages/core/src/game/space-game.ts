@@ -6,10 +6,21 @@ import { Simulation, type StepContext, type StepHooks } from "../simulation/simu
 import { simulationSettingsFromGameDefaults } from "../simulation/from-game-defaults.js";
 import { SimulationWorld } from "../simulation/world-state.js";
 import { createInitialCamera, updateCameraFollowPlayer, type CameraState } from "./camera.js";
-import { earthCenterWorld, earthLineYWorld, isInAtmosphere } from "./earth-geometry.js";
+import {
+  earthCenterWorld,
+  earthLineYWorld,
+  earthProximityGravityAcceleration,
+  isInAtmosphere,
+} from "./earth-geometry.js";
 import type { InputIntent } from "./input.js";
 import { emptyInputIntent } from "./input.js";
-import { clampVecMagnitude, headingFromRotation, normalizeOrZero, vecLength } from "./math2d.js";
+import {
+  clampVecMagnitude,
+  headingFromRotation,
+  mixDirection,
+  normalizeOrZero,
+  vecLength,
+} from "./math2d.js";
 
 export type { InputIntent } from "./input.js";
 export { emptyInputIntent } from "./input.js";
@@ -27,6 +38,8 @@ export interface SpaceFighterSnapshot {
   readonly playerPosition: { x: number; y: number };
   readonly playerRotation: number;
   readonly isPlayerDestroyed: boolean;
+  /** True when the player was eliminated by an alien missile hit (fatal damage from `alienMissile`). */
+  readonly playerDestroyedByEnemyMissile: boolean;
   readonly isEarthDestroyed: boolean;
 }
 
@@ -36,9 +49,10 @@ export interface SpaceFighterSnapshot {
 export class SpaceFighterGame {
   readonly world = new SimulationWorld();
   readonly simulation: Simulation;
-  private readonly defaults: GameDefaults;
+  private defaults: GameDefaults;
 
   private playerId!: EntityId;
+  private playerDestroyedByEnemyMissile = false;
   private camera: CameraState;
 
   private earthHp: number;
@@ -54,13 +68,14 @@ export class SpaceFighterGame {
     this.defaults = defaults;
     this.simulation = new Simulation(simulationSettingsFromGameDefaults(defaults));
     this.camera = createInitialCamera(defaults);
-    this.earthHp = defaults.earth.maxHitPoints;
+    this.earthHp = 0;
     this.reset();
   }
 
   reset(): void {
     this.world.clear();
-    this.earthHp = this.defaults.earth.maxHitPoints;
+    this.playerDestroyedByEnemyMissile = false;
+    this.earthHp = 0;
     this.score = 0;
     this.waveIndex = 0;
     this.waveTimer = 0;
@@ -68,6 +83,8 @@ export class SpaceFighterGame {
     this.rngState = 1;
     this.camera = createInitialCamera(this.defaults);
     this.spawnPlayer();
+    this.spawnEarthBuildings();
+    this.recomputeEarthHp();
     this.spawnInitialFuelStations();
     const p0 = this.world.get(this.playerId);
     if (p0) {
@@ -110,8 +127,16 @@ export class SpaceFighterGame {
       playerPosition: p ? { ...p.transform.position } : { x: 0, y: 0 },
       playerRotation: p?.transform.rotation ?? 0,
       isPlayerDestroyed: !p || (p.role?.kind === "player" && p.role.hp <= 0),
+      playerDestroyedByEnemyMissile:
+        !!p && p.role?.kind === "player" && p.role.hp <= 0 && this.playerDestroyedByEnemyMissile,
       isEarthDestroyed: this.earthHp <= 0,
     };
+  }
+
+  /** Replace tunables (e.g. difficulty) and start a fresh run. */
+  configureDefaults(defaults: GameDefaults): void {
+    this.defaults = defaults;
+    this.reset();
   }
 
   /** Win: all configured waves spawned and no alien ships remain. */
@@ -134,6 +159,69 @@ export class SpaceFighterGame {
     if (!e?.role) return false;
     const k = e.role.kind;
     return k === "transport" || k === "fighter" || k === "bomber";
+  }
+
+  private spawnEarthBuildings(): void {
+    const g = this.defaults;
+    const b = g.earth.buildings;
+    const lineY = earthLineYWorld(g);
+    const count = Math.max(1, b.count);
+    const usable = Math.max(1, g.world.width - 2 * b.edgePadding);
+    for (let i = 0; i < count; i++) {
+      const cx = b.edgePadding + ((i + 0.5) / count) * usable;
+      const cy = lineY - b.halfHeight;
+      this.world.spawn({
+        transform: { position: vec2(cx, cy), rotation: 0 },
+        velocity: { linear: vec2(0, 0), rotation: 0 },
+        collision: {
+          shape: { kind: "aabb", aabb: { halfWidth: b.halfWidth, halfHeight: b.halfHeight } },
+          layer: 0,
+          mask: 0,
+        },
+        role: { kind: "earthBuilding", hp: b.hitPointsEach },
+      });
+    }
+  }
+
+  private recomputeEarthHp(): void {
+    let s = 0;
+    for (const id of this.world.sortedEntityIds()) {
+      const e = this.world.get(id);
+      if (e?.role?.kind === "earthBuilding") s += Math.max(0, e.role.hp);
+    }
+    this.earthHp = s;
+  }
+
+  /**
+   * Applies damage to the building at the horizontal impact position (nearest by x if none overlap).
+   */
+  private damageBuildingAtImpact(worldX: number, damage: number): void {
+    const g = this.defaults;
+    const hw = g.earth.buildings.halfWidth;
+    let targetId: EntityId | undefined;
+    let bestDist = Infinity;
+    for (const id of this.world.sortedEntityIds()) {
+      const e = this.world.get(id);
+      if (e?.role?.kind !== "earthBuilding") continue;
+      const cx = e.transform.position.x;
+      const left = cx - hw;
+      const right = cx + hw;
+      const clamped = Math.max(left, Math.min(worldX, right));
+      const dist = Math.abs(worldX - clamped);
+      if (dist < bestDist) {
+        bestDist = dist;
+        targetId = id;
+      }
+    }
+    if (targetId === undefined) return;
+    const e = this.world.get(targetId);
+    if (e?.role?.kind !== "earthBuilding") return;
+    e.role.hp -= damage;
+    if (e.role.hp <= 0) {
+      this.score += g.session.scoreEarthBuildingDestroyed;
+      this.world.remove(targetId);
+    }
+    this.recomputeEarthHp();
   }
 
   private spawnPlayer(): void {
@@ -177,6 +265,8 @@ export class SpaceFighterGame {
           player.role.fuel - g.player.fuelBurnPerSecondWhileThrusting * dt,
         );
       }
+      const grav = earthProximityGravityAcceleration(player.transform.position, g);
+      player.velocity.linear = add(player.velocity.linear, scale(grav, dt));
       player.velocity.linear = clampVecMagnitude(player.velocity.linear, g.player.maxSpeed);
 
       if (isInAtmosphere(player.transform.position, g)) {
@@ -196,11 +286,21 @@ export class SpaceFighterGame {
   private runAlienVelocities(ctx: StepContext): void {
     const g = this.defaults;
     const ec = earthCenterWorld(g);
+    const lineY = earthLineYWorld(g);
+    const dt = ctx.deltaSeconds;
     for (const id of ctx.world.sortedEntityIds()) {
       const e = ctx.world.get(id);
       if (!e?.role) continue;
       if (e.role.kind === "transport") {
-        e.velocity.linear = vec2(0, g.aliens.transport.speed * 0.35);
+        const pos = e.transform.position;
+        const drift = vec2(0, g.aliens.transport.speed * 0.35);
+        const towardEarth = normalizeOrZero(vec2(ec.x - pos.x, lineY - pos.y));
+        const dir = mixDirection(drift, towardEarth, g.alienCombat.transportSteerTowardEarthWeight);
+        const maxSp = g.aliens.transport.speed * 0.35;
+        e.velocity.linear = clampVecMagnitude(
+          add(scale(dir, maxSp), scale(earthProximityGravityAcceleration(pos, g), dt)),
+          maxSp,
+        );
       } else if (e.role.kind === "fighter") {
         const home = ctx.world.get(e.role.homeTransportId);
         const orbit = g.aliens.fighter.orbitRadius;
@@ -210,15 +310,23 @@ export class SpaceFighterGame {
         const target = home
           ? vec2(home.transform.position.x + ox, home.transform.position.y + oy)
           : vec2(e.transform.position.x, e.transform.position.y);
-        const to = normalizeOrZero(
-          vec2(target.x - e.transform.position.x, target.y - e.transform.position.y),
+        const pos = e.transform.position;
+        const toOrbit = normalizeOrZero(vec2(target.x - pos.x, target.y - pos.y));
+        const toEarth = normalizeOrZero(vec2(ec.x - pos.x, lineY - pos.y));
+        const dir = mixDirection(toOrbit, toEarth, g.alienCombat.fighterSteerTowardEarthWeight);
+        const maxSp = g.aliens.fighter.speed;
+        e.velocity.linear = clampVecMagnitude(
+          add(scale(dir, maxSp), scale(earthProximityGravityAcceleration(pos, g), dt)),
+          maxSp,
         );
-        e.velocity.linear = scale(to, g.aliens.fighter.speed);
       } else if (e.role.kind === "bomber") {
-        const to = normalizeOrZero(
-          vec2(ec.x - e.transform.position.x, ec.y - e.transform.position.y),
+        const pos = e.transform.position;
+        const to = normalizeOrZero(vec2(ec.x - pos.x, ec.y - pos.y));
+        const maxSp = g.aliens.bomber.speed;
+        e.velocity.linear = clampVecMagnitude(
+          add(scale(to, maxSp), scale(earthProximityGravityAcceleration(pos, g), dt)),
+          maxSp,
         );
-        e.velocity.linear = scale(to, g.aliens.bomber.speed);
       }
     }
   }
@@ -241,6 +349,9 @@ export class SpaceFighterGame {
       const [missile, player] = missilePlayer;
       if (player.role?.kind === "player" && missile.role?.kind === "alienMissile") {
         player.role.hp -= missile.role.damage;
+        if (player.role.hp <= 0) {
+          this.playerDestroyedByEnemyMissile = true;
+        }
       }
       ctx.world.remove(missile.id);
       return;
@@ -308,13 +419,16 @@ export class SpaceFighterGame {
         player.role.fireCooldown = g.player.fireCooldownSeconds;
       }
 
-      this.tryAlienWeapons(ctx, player.transform.position);
+      this.tryAlienWeapons(
+        ctx,
+        player.transform.position,
+        this.missileAimPoint(player.transform.position),
+      );
     }
 
     this.waveTimer -= dt;
     if (this.waveTimer <= 0 && this.waveIndex < g.session.wavesToWin) {
       this.spawnWave(ctx);
-      this.score += g.session.waveBonusPerWave;
       this.waveTimer = g.waves.spawnIntervalSeconds;
       this.waveIndex += 1;
     }
@@ -338,8 +452,13 @@ export class SpaceFighterGame {
         e.role.hp -= g.earth.impactDamage.player;
         continue;
       }
-      if (e.role.kind === "alienMissile" || e.role.kind === "bomb") {
-        this.earthHp -= e.role.damage;
+      if (e.role.kind === "alienMissile") {
+        this.damageBuildingAtImpact(e.transform.position.x, e.role.earthDamage);
+        ctx.world.remove(id);
+        continue;
+      }
+      if (e.role.kind === "bomb") {
+        this.damageBuildingAtImpact(e.transform.position.x, e.role.damage);
         ctx.world.remove(id);
         continue;
       }
@@ -348,17 +467,17 @@ export class SpaceFighterGame {
         continue;
       }
       if (e.role.kind === "transport") {
-        this.earthHp -= g.earth.impactDamage.transport;
+        this.damageBuildingAtImpact(e.transform.position.x, g.earth.impactDamage.transport);
         ctx.world.remove(id);
         continue;
       }
       if (e.role.kind === "fighter") {
-        this.earthHp -= g.earth.impactDamage.fighter;
+        this.damageBuildingAtImpact(e.transform.position.x, g.earth.impactDamage.fighter);
         ctx.world.remove(id);
         continue;
       }
       if (e.role.kind === "bomber") {
-        this.earthHp -= g.earth.impactDamage.bomber;
+        this.damageBuildingAtImpact(e.transform.position.x, g.earth.impactDamage.bomber);
         ctx.world.remove(id);
         continue;
       }
@@ -468,8 +587,24 @@ export class SpaceFighterGame {
     });
   }
 
-  private tryAlienWeapons(ctx: StepContext, playerPos: { x: number; y: number }): void {
+  private missileAimPoint(playerPos: { x: number; y: number }): { x: number; y: number } {
     const g = this.defaults;
+    const ec = earthCenterWorld(g);
+    const lineY = earthLineYWorld(g);
+    const w = g.alienCombat.missileTargetEarthWeight;
+    return {
+      x: playerPos.x + (ec.x - playerPos.x) * w,
+      y: playerPos.y + (lineY - playerPos.y) * w,
+    };
+  }
+
+  private tryAlienWeapons(
+    ctx: StepContext,
+    playerPos: { x: number; y: number },
+    missileAim: { x: number; y: number },
+  ): void {
+    const g = this.defaults;
+    const engage = g.aliens.fighter.missileEngagementRangeWorldUnits;
     for (const id of ctx.world.sortedEntityIds()) {
       const e = ctx.world.get(id);
       if (!e?.role) continue;
@@ -482,9 +617,9 @@ export class SpaceFighterGame {
           role.missileCooldown <= 0 &&
           vecLength(
             vec2(playerPos.x - e.transform.position.x, playerPos.y - e.transform.position.y),
-          ) < 2200
+          ) < engage
         ) {
-          this.spawnAlienMissile(ctx, e, playerPos, g.aliens.fighter, id);
+          this.spawnAlienMissile(ctx, e, missileAim, g.aliens.fighter, id);
           role.missileCooldown = g.aliens.fighter.missileCooldownSeconds;
         }
       }
@@ -498,7 +633,7 @@ export class SpaceFighterGame {
         }
         const n = this.countMissiles(ctx, id);
         if (n < g.aliens.bomber.maxSimultaneousMissiles && role.missileCooldown <= 0) {
-          this.spawnAlienMissile(ctx, e, playerPos, g.aliens.bomber, id);
+          this.spawnAlienMissile(ctx, e, missileAim, g.aliens.bomber, id);
           role.missileCooldown = g.aliens.bomber.missileCooldownSeconds;
         }
       }
@@ -536,6 +671,7 @@ export class SpaceFighterGame {
       role: {
         kind: "alienMissile",
         damage: cfg.missileDamage,
+        earthDamage: cfg.missileDamageToEarth,
         timeLeft: cfg.missileLifetimeSeconds,
         ownerId,
       },

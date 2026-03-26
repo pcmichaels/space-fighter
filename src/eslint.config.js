@@ -15,6 +15,9 @@ export default tseslint.config(
       "coverage/**",
       "eslint.config.js",
       "**/vite.config.ts",
+      "packages/web/playwright.config.ts",
+      "packages/mobile/babel.config.js",
+      "packages/mobile/metro.config.js",
     ],
   },
   eslint.configs.recommended,
@@ -39,6 +42,14 @@ export default tseslint.config(
   },
   {
     files: ["packages/web/**/*.ts", "packages/web/**/*.tsx"],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+      },
+    },
+  },
+  {
+    files: ["packages/mobile/**/*.ts", "packages/mobile/**/*.tsx"],
     languageOptions: {
       globals: {
         ...globals.browser,

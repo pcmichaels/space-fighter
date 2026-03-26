@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { GameDefaults } from "@space-fighter/core";
+import type { EntityId, GameDefaults } from "@space-fighter/core";
 import {
+  CollisionLayer,
   CORE_PACKAGE_VERSION,
   SpaceFighterGame,
+  combineLayers,
+  earthLineYWorld,
   emptyInputIntent,
   gameDefaults,
+  vec2,
 } from "@space-fighter/core";
 
 describe("SpaceFighterGame (phases 3–5)", () => {
@@ -16,6 +20,79 @@ describe("SpaceFighterGame (phases 3–5)", () => {
     const s = game.getSnapshot();
     expect(s.playerHp).toBeGreaterThan(0);
     expect(s.earthHp).toBeGreaterThan(0);
+  });
+
+  it("Earth HP is the sum of building HP after reset", () => {
+    const g = gameDefaults;
+    const expected = g.earth.buildings.count * g.earth.buildings.hitPointsEach;
+    const game = new SpaceFighterGame(gameDefaults);
+    expect(game.getSnapshot().earthHp).toBe(expected);
+  });
+
+  it("bomb crossing the Earth line damages a building (reduces Earth HP)", () => {
+    const game = new SpaceFighterGame(gameDefaults);
+    const before = game.getSnapshot().earthHp;
+    const lineY = earthLineYWorld(gameDefaults);
+    const bx = gameDefaults.world.width / 2;
+    game.world.spawn({
+      transform: { position: vec2(bx, lineY + 8), rotation: 0 },
+      velocity: { linear: vec2(0, 0), rotation: 0 },
+      collision: {
+        shape: { kind: "circle", circle: { radius: gameDefaults.aliens.bomber.bombRadius } },
+        layer: CollisionLayer.Bomb,
+        mask: combineLayers(CollisionLayer.Earth, CollisionLayer.Player),
+      },
+      role: {
+        kind: "bomb",
+        damage: gameDefaults.aliens.bomber.bombDamageToEarth,
+        timeLeft: 99,
+        ownerId: 999 as EntityId,
+      },
+    });
+    game.step(1 / 60, emptyInputIntent);
+    expect(game.getSnapshot().earthHp).toBe(before - gameDefaults.aliens.bomber.bombDamageToEarth);
+  });
+
+  it("applies score penalty when a building is destroyed", () => {
+    const cfg: GameDefaults = {
+      ...gameDefaults,
+      earth: {
+        ...gameDefaults.earth,
+        buildings: {
+          count: 1,
+          halfWidth: 5000,
+          halfHeight: 40,
+          hitPointsEach: 1,
+          edgePadding: 0,
+        },
+      },
+      session: {
+        ...gameDefaults.session,
+        scoreEarthBuildingDestroyed: -4,
+        wavesToWin: 0,
+      },
+    };
+    const game = new SpaceFighterGame(cfg);
+    expect(game.getSnapshot().earthHp).toBe(1);
+    const lineY = earthLineYWorld(cfg);
+    game.world.spawn({
+      transform: { position: vec2(cfg.world.width / 2, lineY + 8), rotation: 0 },
+      velocity: { linear: vec2(0, 0), rotation: 0 },
+      collision: {
+        shape: { kind: "circle", circle: { radius: cfg.aliens.bomber.bombRadius } },
+        layer: CollisionLayer.Bomb,
+        mask: combineLayers(CollisionLayer.Earth, CollisionLayer.Player),
+      },
+      role: {
+        kind: "bomb",
+        damage: cfg.aliens.bomber.bombDamageToEarth,
+        timeLeft: 99,
+        ownerId: 999 as EntityId,
+      },
+    });
+    game.step(1 / 60, emptyInputIntent);
+    expect(game.getSnapshot().earthHp).toBe(0);
+    expect(game.getSnapshot().score).toBe(-4);
   });
 
   it("applies thrust (player moves over time)", () => {

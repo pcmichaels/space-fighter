@@ -2,7 +2,10 @@
  * Tunable defaults bundled with `@space-fighter/core`.
  * The repository root file `data/game-defaults.json` must stay identical (see `tests/data-parity.test.ts` from workspace `src/`).
  */
-import rawDefaults from "./game-defaults.json" with { type: "json" };
+import rawDefaults from "./game-defaults.json";
+
+/** Named difficulty tier; maps to `difficulty.presets`. */
+export type DifficultyPresetId = "easy" | "normal" | "hard";
 
 export interface GameDefaults {
   schemaVersion: number;
@@ -45,13 +48,30 @@ export interface GameDefaults {
     atmosphereDragPerSecond: number;
     /** Extra downward acceleration while in atmosphere (world +y). */
     atmosphereSinkAcceleration: number;
-    maxHitPoints: number;
+    buildings: {
+      count: number;
+      halfWidth: number;
+      halfHeight: number;
+      hitPointsEach: number;
+      edgePadding: number;
+    };
     impactDamage: {
       transport: number;
       fighter: number;
       bomber: number;
       /** How much damage/crash penalty the player takes on Earth impact. */
       player: number;
+    };
+    /** Acceleration toward Earth center (line at `earthLineY`); stronger when closer — inverse-square with softening. */
+    proximityGravity: {
+      /** Upper cap on gravity acceleration magnitude (world units / s²). */
+      maxAcceleration: number;
+      /** Magnitude at `referenceDistanceWorld` before cap (before softening term). */
+      strengthAtReference: number;
+      /** Distance at which `strengthAtReference` is the nominal strength (see `earthProximityGravityAcceleration`). */
+      referenceDistanceWorld: number;
+      /** Added to distance in denominator to avoid singularity at Earth center. */
+      softeningWorld: number;
     };
   };
   fuelStations: {
@@ -62,6 +82,27 @@ export interface GameDefaults {
     nearEarthSpawnHeight: number;
     /** Keep stations away from extreme edges. */
     xPadding: number;
+  };
+  /** Phase 5.1: default alien intent — steer and aim ordnance toward Earth. */
+  alienCombat: {
+    /** 0 = aim at player only, 1 = aim at Earth line. */
+    missileTargetEarthWeight: number;
+    /** 0 = orbit home only, 1 = steer toward Earth. */
+    fighterSteerTowardEarthWeight: number;
+    /** 0 = drift only, 1 = steer toward Earth. */
+    transportSteerTowardEarthWeight: number;
+  };
+  /** Phase 5.1.9: speed / aggression tuning (applied via `applyDifficultyPreset`). */
+  difficulty: {
+    defaultPreset: DifficultyPresetId;
+    presets: Record<
+      DifficultyPresetId,
+      {
+        speedMultiplier: number;
+        aggressionMultiplier: number;
+        fighterMissileEngagementRangeWorldUnits: number;
+      }
+    >;
   };
   aliens: {
     transport: {
@@ -77,10 +118,14 @@ export interface GameDefaults {
       orbitRadius: number;
       missileSpeed: number;
       missileDamage: number;
+      /** Damage to Earth HP when this missile crosses the Earth line. */
+      missileDamageToEarth: number;
       missileLifetimeSeconds: number;
       missileRadius: number;
       missileCooldownSeconds: number;
       maxSimultaneousMissiles: number;
+      /** How close a fighter must be to the player to fire missiles (world units). */
+      missileEngagementRangeWorldUnits: number;
     };
     bomber: {
       radius: number;
@@ -93,6 +138,7 @@ export interface GameDefaults {
       bombCooldownSeconds: number;
       missileSpeed: number;
       missileDamage: number;
+      missileDamageToEarth: number;
       missileLifetimeSeconds: number;
       missileRadius: number;
       missileCooldownSeconds: number;
@@ -110,9 +156,10 @@ export interface GameDefaults {
   session: {
     /** Spawn this many waves; then stop spawning. Win when all alien ships are destroyed. */
     wavesToWin: number;
+    /** Points added per alien ship destroyed (spec: +1). */
     pointsPerKill: number;
-    /** Added to score each time a wave is spawned. */
-    waveBonusPerWave: number;
+    /** Added to score when an Earth building is destroyed (spec: -1). */
+    scoreEarthBuildingDestroyed: number;
   };
   /** Default key for web `localStorage` (React Native supplies its own adapter). */
   persistence: {

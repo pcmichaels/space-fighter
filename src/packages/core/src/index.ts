@@ -1,4 +1,5 @@
-export { gameDefaults, type GameDefaults } from "./config.js";
+export { gameDefaults, type DifficultyPresetId, type GameDefaults } from "./config.js";
+export { applyDifficultyPreset } from "./game/difficulty.js";
 
 export const CORE_PACKAGE_VERSION = "0.3.0" as const;
 
@@ -54,6 +55,7 @@ export { createInitialCamera, updateCameraFollowPlayer } from "./game/camera.js"
 export {
   earthCenterWorld,
   earthLineYWorld,
+  earthProximityGravityAcceleration,
   isInAtmosphere,
   isInsideEarthSolid,
 } from "./game/earth-geometry.js";

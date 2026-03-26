@@ -7,6 +7,28 @@ import {
   type Viewport,
 } from "@space-fighter/core";
 import type { Entity } from "@space-fighter/core";
+import playerSpaceshipUrl from "../../mobile/assets/player-spaceship.png";
+import alienMissileUrl from "../../mobile/assets/alien-missile.png";
+
+type SpriteState = {
+  readonly img: HTMLImageElement;
+  loaded: boolean;
+};
+
+const spriteCache = new Map<string, SpriteState>();
+
+function getSpriteState(url: string): SpriteState {
+  const cached = spriteCache.get(url);
+  if (cached) return cached;
+  const img = new Image();
+  const state: SpriteState = { img, loaded: false };
+  img.onload = () => {
+    state.loaded = true;
+  };
+  img.src = url;
+  spriteCache.set(url, state);
+  return state;
+}
 
 /**
  * Draw the playspace from the simulation world. Uses CSS pixel dimensions (after DPR transform on the context).
@@ -65,7 +87,13 @@ export function renderWorld(
 
   const sorted = [...entities].sort((a, b) => a.id - b.id);
   for (const e of sorted) {
+    if (e.role?.kind === "earthBuilding") {
+      drawEarthBuilding(ctx, e, defaults, toCanvas, cssWidth, cssHeight);
+    }
+  }
+  for (const e of sorted) {
     if (!e.role) continue;
+    if (e.role.kind === "earthBuilding") continue;
     switch (e.role.kind) {
       case "player":
         if (!snap.isPlayerDestroyed) {
@@ -76,19 +104,19 @@ export function renderWorld(
         drawFuelStation(ctx, e, defaults, toCanvas, cssWidth, cssHeight);
         break;
       case "transport":
-        drawTransport(ctx, e, toCanvas, cssWidth, cssHeight);
+        drawTransport(ctx, e, viewport, toCanvas);
         break;
       case "fighter":
-        drawAlienCircle(ctx, e, "#e85858", toCanvas, cssWidth, cssHeight);
+        drawAlienCircle(ctx, e, "#e85858", viewport, toCanvas);
         break;
       case "bomber":
-        drawAlienCircle(ctx, e, "#b848d8", toCanvas, cssWidth, cssHeight);
+        drawAlienCircle(ctx, e, "#b848d8", viewport, toCanvas);
         break;
       case "bullet":
         drawDot(ctx, e.transform.position.x, e.transform.position.y, 4, "#ffffff", toCanvas);
         break;
       case "alienMissile":
-        drawDot(ctx, e.transform.position.x, e.transform.position.y, 5, "#ff9966", toCanvas);
+        drawAlienMissile(ctx, e, toCanvas);
         break;
       case "bomb":
         drawDot(ctx, e.transform.position.x, e.transform.position.y, 7, "#ff3333", toCanvas);
@@ -96,6 +124,42 @@ export function renderWorld(
     }
   }
 
+  ctx.restore();
+}
+
+function drawEarthBuilding(
+  ctx: CanvasRenderingContext2D,
+  e: Entity,
+  defaults: GameDefaults,
+  toCanvas: (wx: number, wy: number) => [number, number],
+  cssWidth: number,
+  cssHeight: number,
+): void {
+  const b = defaults.earth.buildings;
+  const sh = e.collision?.shape;
+  const hw = sh?.kind === "aabb" ? sh.aabb.halfWidth : b.halfWidth;
+  const hh = sh?.kind === "aabb" ? sh.aabb.halfHeight : b.halfHeight;
+  const cx = e.transform.position.x;
+  const cy = e.transform.position.y;
+  const left = cx - hw;
+  const top = cy - hh;
+  const right = cx + hw;
+  const bottom = cy + hh;
+  const [x1, y1] = toCanvas(left, top);
+  const [x2, y2] = toCanvas(right, bottom);
+  const x = Math.min(x1, x2);
+  const y = Math.min(y1, y2);
+  const w = Math.abs(x2 - x1);
+  const h = Math.abs(y2 - y1);
+  if (x > cssWidth + 80 || x + w < -80 || y > cssHeight + 120 || y + h < -120) return;
+  ctx.save();
+  ctx.fillStyle = "rgba(118, 142, 168, 0.92)";
+  ctx.strokeStyle = "rgba(20, 28, 40, 0.55)";
+  ctx.lineWidth = 2;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+  ctx.fillRect(x + w * 0.15, y + h * 0.12, w * 0.22, h * 0.2);
   ctx.restore();
 }
 
@@ -168,25 +232,19 @@ function drawStars(
   ctx.restore();
 }
 
-/** When an alien maps off-screen (common while camera stays on player), pin a marker to the nearest edge. */
-function clampToScreenEdge(
-  cx: number,
-  cy: number,
-  cssWidth: number,
-  cssHeight: number,
-  inset: number,
-): { x: number; y: number; edge: boolean } {
-  const loX = inset;
-  const hiX = cssWidth - inset;
-  const loY = inset;
-  const hiY = cssHeight - inset;
-  const inside = cx >= loX && cx <= hiX && cy >= loY && cy <= hiY;
-  if (inside) return { x: cx, y: cy, edge: false };
-  return {
-    x: Math.min(Math.max(cx, loX), hiX),
-    y: Math.min(Math.max(cy, loY), hiY),
-    edge: true,
-  };
+/** True if an axis-aligned world rectangle overlaps the camera viewport (world units). */
+function worldRectIntersectsViewport(
+  viewport: Viewport,
+  left: number,
+  top: number,
+  right: number,
+  bottom: number,
+): boolean {
+  const vl = viewport.centerX - viewport.halfWidth;
+  const vr = viewport.centerX + viewport.halfWidth;
+  const vt = viewport.centerY - viewport.halfHeight;
+  const vb = viewport.centerY + viewport.halfHeight;
+  return !(right < vl || left > vr || bottom < vt || top > vb);
 }
 
 function drawPlayer(
@@ -197,6 +255,12 @@ function drawPlayer(
   const { x, y } = e.transform.position;
   const rot = e.transform.rotation;
   const [cx, cy] = toCanvas(x, y);
+  const ship = getSpriteState(playerSpaceshipUrl);
+  if (ship.loaded) {
+    // Sprite faces up by default; game rotation uses +x heading.
+    drawSpriteCentered(ctx, ship.img, cx, cy, 44, 44, rot + Math.PI / 2);
+    return;
+  }
   const r = 18;
   const tipX = cx + Math.cos(rot) * r;
   const tipY = cy + Math.sin(rot) * r;
@@ -220,33 +284,54 @@ function drawPlayer(
   ctx.stroke();
 }
 
-function drawTransport(
+function drawAlienMissile(
   ctx: CanvasRenderingContext2D,
   e: Entity,
   toCanvas: (wx: number, wy: number) => [number, number],
-  cssWidth: number,
-  cssHeight: number,
+): void {
+  const [cx, cy] = toCanvas(e.transform.position.x, e.transform.position.y);
+  const missile = getSpriteState(alienMissileUrl);
+  if (missile.loaded) {
+    const vx = e.velocity.linear.x;
+    const vy = e.velocity.linear.y;
+    const rot = Math.atan2(vy, vx) + Math.PI / 2;
+    drawSpriteCentered(ctx, missile.img, cx, cy, 22, 22, rot);
+    return;
+  }
+  drawDot(ctx, e.transform.position.x, e.transform.position.y, 5, "#ff9966", toCanvas);
+}
+
+function drawSpriteCentered(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  cx: number,
+  cy: number,
+  width: number,
+  height: number,
+  rotation: number,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rotation);
+  ctx.drawImage(img, -width / 2, -height / 2, width, height);
+  ctx.restore();
+}
+
+function drawTransport(
+  ctx: CanvasRenderingContext2D,
+  e: Entity,
+  viewport: Viewport,
+  toCanvas: (wx: number, wy: number) => [number, number],
 ): void {
   if (!e.collision) return;
   if (e.collision.shape.kind !== "aabb") return;
   const { halfWidth, halfHeight } = e.collision.shape.aabb;
   const { x, y } = e.transform.position;
-  const [cx, cy] = toCanvas(x, y);
-  const inset = 10;
-  const proj = clampToScreenEdge(cx, cy, cssWidth, cssHeight, inset);
-  if (proj.edge) {
-    ctx.globalAlpha = 0.95;
-    ctx.fillStyle = "#c4863d";
-    ctx.strokeStyle = "rgba(255,255,255,0.55)";
-    ctx.lineWidth = 2;
-    const s = 12;
-    ctx.beginPath();
-    ctx.rect(proj.x - s / 2, proj.y - s / 2, s, s);
-    ctx.fill();
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    return;
-  }
+  const leftW = x - halfWidth;
+  const topW = y - halfHeight;
+  const rightW = x + halfWidth;
+  const bottomW = y + halfHeight;
+  if (!worldRectIntersectsViewport(viewport, leftW, topW, rightW, bottomW)) return;
   const [lx, ly] = toCanvas(x - halfWidth, y - halfHeight);
   const [rx, ry] = toCanvas(x + halfWidth, y + halfHeight);
   const left = Math.min(lx, rx);
@@ -266,29 +351,15 @@ function drawAlienCircle(
   ctx: CanvasRenderingContext2D,
   e: Entity,
   color: string,
+  viewport: Viewport,
   toCanvas: (wx: number, wy: number) => [number, number],
-  cssWidth: number,
-  cssHeight: number,
 ): void {
   if (!e.collision) return;
   if (e.collision.shape.kind !== "circle") return;
   const r = e.collision.shape.circle.radius;
   const { x, y } = e.transform.position;
+  if (!worldRectIntersectsViewport(viewport, x - r, y - r, x + r, y + r)) return;
   const [cx, cy] = toCanvas(x, y);
-  const inset = 10;
-  const proj = clampToScreenEdge(cx, cy, cssWidth, cssHeight, inset);
-  if (proj.edge) {
-    ctx.globalAlpha = 0.95;
-    ctx.fillStyle = color;
-    ctx.strokeStyle = "rgba(255,255,255,0.55)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(proj.x, proj.y, 8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    return;
-  }
   const [px, py] = toCanvas(x + r, y);
   const rad = Math.hypot(px - cx, py - cy);
   ctx.fillStyle = color;

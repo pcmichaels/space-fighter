@@ -19,3 +19,26 @@ export function isInAtmosphere(p: Vec2, g: GameDefaults): boolean {
 export function isInsideEarthSolid(p: Vec2, g: GameDefaults): boolean {
   return p.y > earthLineYWorld(g);
 }
+
+/**
+ * Acceleration (world units / s²) toward `earthCenterWorld` — stronger near Earth.
+ * Magnitude ≈ `strengthAtReference * ((ref + soft) / (d + soft))²`, capped by `maxAcceleration`.
+ */
+export function earthProximityGravityAcceleration(p: Vec2, g: GameDefaults): Vec2 {
+  const ec = earthCenterWorld(g);
+  const dx = ec.x - p.x;
+  const dy = ec.y - p.y;
+  const d = Math.hypot(dx, dy);
+  const cfg = g.earth.proximityGravity;
+  const soft = Math.max(1, cfg.softeningWorld);
+  if (d < 1e-6) {
+    return vec2(0, cfg.maxAcceleration);
+  }
+  const nx = dx / d;
+  const ny = dy / d;
+  const ref = cfg.referenceDistanceWorld;
+  const k = cfg.strengthAtReference * (ref + soft) * (ref + soft);
+  const mag0 = k / ((d + soft) * (d + soft));
+  const mag = Math.min(cfg.maxAcceleration, mag0);
+  return vec2(nx * mag, ny * mag);
+}
